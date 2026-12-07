@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.7.0 (2026-12-07)
+
 ### Added
 
 - **`keys` command** for Cloudflare Stream and Mux signing keys: `keys list` (marks the key in use, and fails when the account no longer has it), `keys create` (prints the environment variables; the private key is shown once), `keys verify` (plays a signed video with a token signed locally, so a key id and private key that don't match are caught before viewers see it) and `keys delete` (refuses the key in use without `--force`). The provider guides document zero-downtime key rotation.
