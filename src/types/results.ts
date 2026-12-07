@@ -1,7 +1,12 @@
 /** @description Resolved options and operation results (see `../types.ts`). */
 import type { PayloadRequest, TaskConfig } from 'payload'
 
-import type { DirectUpload, VideoProvider, WebhookSetup } from '../core/provider.js'
+import type {
+	DirectUpload,
+	PlaybackSigning,
+	VideoProvider,
+	WebhookSetup,
+} from '../core/provider.js'
 import type { StatsAdminSection, StatsRangeName } from '../core/stats.js'
 import type { ResolvedModeration, ResolvedOwnership } from './hooks.js'
 import type { VideoPluginOptions } from './pluginOptions.js'
@@ -181,3 +186,17 @@ export type WebhookStatus = {
 	/** @description The endpoint to register with the provider (absolute when `serverURL` is set). */
 	url: string
 } & WebhookHealth
+
+/**
+ * @description Result of `signingStatus()` / `GET /signing/status`: how each provider that supports
+ * signed playback signs its tokens.
+ */
+export type SigningStatus = {
+	label: string
+	provider: string
+	/**
+	 * @description New videos of this provider are signed (`signedFor`: its option, else the
+	 * plugin's).
+	 */
+	signsByDefault: boolean
+} & PlaybackSigning

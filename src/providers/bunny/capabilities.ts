@@ -42,3 +42,9 @@ export const BUNNY_WEBHOOK_SETUP: WebhookSetup = {
 		"Set the library's Read-Only API key (same page) as BUNNY_STREAM_WEBHOOK_SECRET (or `webhook.secret`).",
 	],
 }
+
+/** @description What to do about signing, shown by the admin's signing status and the startup check. */
+export const bunnySigningHelp = (local: boolean): string =>
+	local
+		? "Signed with the library's token keys, set in the bunny.net dashboard (Stream → your library → Security)."
+		: 'Turn on token authentication in the bunny.net dashboard (Stream → your library → Security) and set its keys as BUNNY_STREAM_TOKEN_KEY and/or BUNNY_CDN_TOKEN_KEY (`embedTokenKey`, `cdnTokenKey`).'

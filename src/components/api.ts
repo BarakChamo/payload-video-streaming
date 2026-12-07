@@ -2,7 +2,13 @@
 
 import type { AudioTrack, CaptionTrack, Downloads, DownloadType } from '../core/provider.js'
 import type { StatsOptions, VideoStatsResult } from '../core/stats.js'
-import type { CreateUploadResult, VideoDoc, VideoPlayback, WebhookStatus } from '../types.js'
+import type {
+	CreateUploadResult,
+	SigningStatus,
+	VideoDoc,
+	VideoPlayback,
+	WebhookStatus,
+} from '../types.js'
 import { isRecord } from './guards.js'
 
 /** @description Error from the plugin's REST endpoints, with the HTTP status. */
@@ -212,6 +218,8 @@ export const createPluginApi = (apiBase: string, collectionSlug: string) => {
 			id: number | string,
 			options: Omit<StatsOptions, 'from' | 'to'> & { from?: string; to?: string } = {},
 		) => read<VideoStatsResult>(`/${id}/stats${statsQuery(options)}`),
+		/** @description How each provider signs playback tokens (unrestricted `update` access only). */
+		signingStatus: async () => read<{ providers: SigningStatus[] }>('/signing/status'),
 		sync: async (id: number | string) => call<{ doc: VideoDoc }>(`/${id}/sync`, { method: 'POST' }),
 		webhookStatus: async () => read<{ providers: WebhookStatus[] }>('/webhooks/status'),
 		/** @description The watermarks uploaders may choose, and the default's id (`watermarks` option). */

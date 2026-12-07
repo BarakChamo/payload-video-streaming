@@ -55,7 +55,8 @@ export class StreamVideoClient extends StreamUploadClient {
 	}
 
 	public async listSigningKeys(): Promise<StreamSigningKey[]> {
-		return this.request<StreamSigningKey[]>('/keys')
+		// Cloudflare answers `result: null`, not `[]`, when the account has no keys.
+		return (await this.request<null | StreamSigningKey[]>('/keys')) ?? []
 	}
 
 	public async deleteSigningKey(id: string): Promise<void> {

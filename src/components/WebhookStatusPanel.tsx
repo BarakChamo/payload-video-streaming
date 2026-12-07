@@ -1,13 +1,14 @@
 'use client'
 
 import { CopyToClipboard } from '@payloadcms/ui'
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 
 import type { WebhookStatus } from '../types.js'
 import type { PluginApi } from './api.js'
+import { SetupRow } from './SetupRow.js'
+import type { SetupTone } from './SetupStatus.js'
+import { SetupStatusList, useProviderStatuses } from './SetupStatus.js'
 import { withCode } from './ui.js'
-
-import './styles.css'
 import type { VideoT } from './useT.js'
 import { useT } from './useT.js'
 
@@ -26,10 +27,8 @@ const ago = (t: VideoT, iso: string): string => {
 		: t('payload-video-streaming:agoDays', { count: Math.round(hours / 24) })
 }
 
-type Tone = 'error' | 'muted' | 'success' | 'warning'
-
 /** @description One line per provider: what its webhook is doing, and how to fix or set it up. */
-const describe = (t: VideoT, s: WebhookStatus): { text: string; tone: Tone } => {
+const describe = (t: VideoT, s: WebhookStatus): { text: string; tone: SetupTone } => {
 	if (!s.configured) {
 		return { text: t('payload-video-streaming:webhookOff'), tone: 'muted' }
 	}
@@ -60,57 +59,25 @@ const describe = (t: VideoT, s: WebhookStatus): { text: string; tone: Tone } => 
  */
 export function WebhookStatusPanel({ api }: { api: PluginApi }): React.JSX.Element | null {
 	const t = useT()
-	const [statuses, setStatuses] = useState<null | WebhookStatus[]>(null)
-
-	useEffect(() => {
-		let cancelled = false
-		api
-			.webhookStatus()
-			.then(({ providers }) => {
-				if (!cancelled) {
-					setStatuses(providers.filter((p) => p.supported))
-				}
-			})
-			.catch(() => {
-				// No access, or an older server: show nothing.
-			})
-		return () => {
-			cancelled = true
-		}
-	}, [api])
-
-	if (statuses === null || statuses.length === 0) {
-		return null
-	}
-
+	const statuses = useProviderStatuses(api.webhookStatus)
 	return (
-		<div
-			className="pvs-stack"
-			data-testid="video-webhook-status"
-			style={{ gap: 'calc(var(--pvs-space) * 0.4)' }}
-		>
-			{statuses.map((s) => {
-				const { text, tone } = describe(t, s)
-				return (
-					<details
-						className="pvs-webhook"
-						data-provider={s.provider}
-						data-tone={tone}
-						key={s.provider}
-					>
-						<summary>
-							<span className={tone === 'muted' ? 'pvs-muted' : `pvs-webhook__state--${tone}`}>
-								{withCode(
-									t('payload-video-streaming:webhookLine', { provider: s.label, state: text }),
-								)}
-							</span>{' '}
-							<span className="pvs-muted">
-								{s.configured
-									? t('payload-video-streaming:webhookDetails')
-									: t('payload-video-streaming:webhookSetUp')}
-							</span>
-						</summary>
-						<div className="pvs-webhook__body pvs-muted">
+		<SetupStatusList testId="video-webhook-status">
+			{(statuses ?? [])
+				.filter((s) => s.supported)
+				.map((s) => {
+					const { text, tone } = describe(t, s)
+					return (
+						<SetupRow
+							action={
+								s.configured
+									? t('payload-video-streaming:setupDetails')
+									: t('payload-video-streaming:setupSetUp')
+							}
+							key={s.provider}
+							line={t('payload-video-streaming:webhookLine', { provider: s.label, state: text })}
+							provider={s.provider}
+							tone={tone}
+						>
 							<div className="pvs-actions">
 								<span>{t('payload-video-streaming:webhookUrl')}</span>
 								<code data-testid="video-webhook-url">{s.url}</code>
@@ -123,17 +90,16 @@ export function WebhookStatusPanel({ api }: { api: PluginApi }): React.JSX.Eleme
 								<span>{withCode(t('payload-video-streaming:webhookServerUrl'))}</span>
 							)}
 							{s.setup && (
-								<ol className="pvs-webhook__steps">
+								<ol className="pvs-setup__steps">
 									{s.setup.steps.map((step) => (
 										<li key={step}>{withCode(step)}</li>
 									))}
 								</ol>
 							)}
 							<span>{withCode(t('payload-video-streaming:webhookLocalhost'))}</span>
-						</div>
-					</details>
-				)
-			})}
-		</div>
+						</SetupRow>
+					)
+				})}
+		</SetupStatusList>
 	)
 }

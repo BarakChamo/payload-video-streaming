@@ -8,8 +8,8 @@ import { sqliteAdapter } from '@payloadcms/db-sqlite'
  * - Only signed-in members with an active plan get playback tokens,
  * - Editors only see and manage the videos they uploaded (owner-scoped access).
  *
- * Create a signing key once with `npx tsx examples/server-scripts/setup-cloudflare.ts` and store
- * the printed values as CLOUDFLARE_STREAM_SIGNING_KEY_ID / CLOUDFLARE_STREAM_SIGNING_KEY_PEM.
+ * Create a signing key once with `npx payload-video-streaming keys create --provider cloudflare`
+ * and store the printed CLOUDFLARE_STREAM_SIGNING_KEY_ID / CLOUDFLARE_STREAM_SIGNING_KEY_PEM.
  */
 import type { Access } from 'payload'
 import { buildConfig } from 'payload'

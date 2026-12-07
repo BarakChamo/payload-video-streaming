@@ -68,7 +68,15 @@ export const parseMuxSigningKey = (privateKey: string): KeyObject => {
 			'A Mux signing key must be a PEM private key, or the base64-encoded PEM that Mux returns.',
 		)
 	}
-	const key = createPrivateKey({ format: 'pem', key: pem })
+	let key: KeyObject
+	try {
+		key = createPrivateKey({ format: 'pem', key: pem })
+	} catch {
+		// OpenSSL's message ("DECODER routines::unsupported") doesn't say what to check.
+		throw new Error(
+			'A Mux signing key is not a valid PEM private key. Is it complete, as Mux returned it (base64)?',
+		)
+	}
 	if (key.asymmetricKeyType !== 'rsa') {
 		throw new Error(`Mux signing keys must be RSA keys (got ${key.asymmetricKeyType}).`)
 	}

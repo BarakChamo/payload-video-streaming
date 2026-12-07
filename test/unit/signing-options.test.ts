@@ -10,6 +10,7 @@ import { muxOptionsFromEnv } from '../../src/providers/mux/env.js'
 import { resolveMuxOptions } from '../../src/providers/mux/options.js'
 import { muxVideo } from '../../src/providers/mux/provider.js'
 import { VideoService } from '../../src/service.js'
+import { base64Pem } from '../helpers/keys.js'
 
 const cf = { accountId: 'a', apiToken: 't' }
 const mux = { tokenId: 'i', tokenSecret: 's' }
@@ -36,7 +37,7 @@ describe('signedPlayback: one setting per provider', () => {
 			resolveMuxOptions({
 				...mux,
 				signedPlayback: true,
-				signingKey: { keyId: 'k', privateKey: 'p' },
+				signingKey: { keyId: 'k', privateKey: base64Pem() },
 			}),
 		).not.toThrow()
 		expect(() => resolveBunnyOptions({ ...bunny, signedPlayback: true })).toThrow(/token keys/u)

@@ -16,16 +16,20 @@ describe('StreamClient', () => {
 			ok([{ id: 'k' }]),
 			ok(null),
 			ok({ token: 't' }),
+			ok(null),
 		)
 		await expect(client.createSigningKey()).resolves.toMatchObject({ id: 'k' })
 		await expect(client.listSigningKeys()).resolves.toHaveLength(1)
 		await client.deleteSigningKey('k')
 		await expect(client.createToken('v', { exp: 1 })).resolves.toBe('t')
+		// An account without keys answers `result: null`.
+		await expect(client.listSigningKeys()).resolves.toStrictEqual([])
 		expect(calls.map((c) => `${c.method} ${c.url}`)).toStrictEqual([
 			`POST ${BASE}/keys`,
 			`GET ${BASE}/keys`,
 			`DELETE ${BASE}/keys/k`,
 			`POST ${BASE}/v/token`,
+			`GET ${BASE}/keys`,
 		])
 	})
 

@@ -178,7 +178,9 @@ const keys: CloudflareApiHandler = ({ method, res, segments, state }) => {
 		return true
 	}
 	if (method === 'GET' && second === undefined) {
-		sendJson(res, 200, envelope([...state.keys.keys()].map((id) => ({ id }))))
+		// Like Cloudflare: `null`, not `[]`, when the account has no keys.
+		const list = [...state.keys.keys()].map((id) => ({ id }))
+		sendJson(res, 200, envelope(list.length > 0 ? list : null))
 		return true
 	}
 	if (method === 'DELETE' && second !== undefined) {
