@@ -42,6 +42,25 @@ export interface WebhookSetup {
 	steps: string[]
 }
 
+/**
+ * @description How a provider signs playback tokens, for the admin's signing status, the startup
+ * check and the `keys` CLI command.
+ */
+export interface PlaybackSigning {
+	/**
+	 * @description What to do next: how to check the key in use (`local`), or how to set up local
+	 * signing. May contain `code` in backticks.
+	 */
+	help: string
+	/** @description The key tokens are signed with, when it has an id (`local` only). */
+	keyId?: string
+	/**
+	 * @description `local`: signed on this server with a key, no API call per token. `api`: each token
+	 * is requested from the provider's API, which is rate-limited. `none`: signed videos can't play.
+	 */
+	mode: 'api' | 'local' | 'none'
+}
+
 /** @description Present only when webhooks are configured (e.g. a signing secret was given). */
 export interface ProviderWebhook {
 	/**

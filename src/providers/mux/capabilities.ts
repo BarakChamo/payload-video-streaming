@@ -36,3 +36,12 @@ export const MUX_WEBHOOK_SETUP: WebhookSetup = {
 		"Copy the webhook's signing secret into MUX_WEBHOOK_SECRET (or `webhook.secret`).",
 	],
 }
+
+/**
+ * @description What to do about signing, shown by the admin's signing status and the startup check:
+ * check the key in use (`local`), or set one up.
+ */
+export const muxSigningHelp = (local: boolean): string =>
+	local
+		? 'Check that Mux accepts the key: `npx payload-video-streaming keys verify --provider mux`. To rotate it, see "Rotating the signing key" in the Mux docs.'
+		: 'Create a key with `npx payload-video-streaming keys create --provider mux` and set MUX_SIGNING_KEY_ID and MUX_SIGNING_KEY_PRIVATE (`signingKey`).'

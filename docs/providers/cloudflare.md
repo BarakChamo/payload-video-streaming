@@ -30,14 +30,13 @@ Or let `videoOptionsFromEnv()` read the [environment variables](../configuration
    - Permission: **Account · Stream · Edit**.
    - Account resources: **Include → your account**.
 4. *Optional:* the **customer code**, the `XXXX` in `customer-XXXX.cloudflarestream.com`. The provider discovers it automatically; setting it saves one API call.
-5. *Optional, for signed URLs at scale:* a **signing key**. Cloudflare shows its PEM only once:
+5. *Optional, for signed URLs at scale:* a **signing key**. Create one and print its variables:
 
    ```bash
-   curl -X POST -H "Authorization: Bearer $TOKEN" \
-     https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/stream/keys
+   npx payload-video-streaming keys create --provider cloudflare
    ```
 
-   Store `result.id` and `result.pem` (usable as returned) as `CLOUDFLARE_STREAM_SIGNING_KEY_ID` and `CLOUDFLARE_STREAM_SIGNING_KEY_PEM`. [`examples/server-scripts/setup-cloudflare.ts`](../../examples/server-scripts/setup-cloudflare.ts) does this for you.
+   Cloudflare shows the private key only once. Set the printed `CLOUDFLARE_STREAM_SIGNING_KEY_ID` and `CLOUDFLARE_STREAM_SIGNING_KEY_PEM` where your app runs (the PEM is base64, usable as printed), deploy, then check that Cloudflare accepts them with `keys verify`. See [Signing keys](#signing-keys).
 6. *Optional:* a **webhook**. Register the URL and print its secret:
 
    ```bash
@@ -55,7 +54,7 @@ Or let `videoOptionsFromEnv()` read the [environment variables](../configuration
 | Browser upload | One POST for files up to `directUploadMaxBytes` (200 MB), resumable tus above that |
 | Server upload (`uploadFile`) | Up to 200 MB: a one-time direct upload, then one POST of the file. Above: tus. Every setting (signing, allowed origins, `meta`, max duration, scheduled deletion, watermark) is sent when the upload is created, so the video never exists without them |
 | Import by URL, adopt an existing library | ✓ |
-| Signed playback | Optional, off by default, for all videos: `signedPlayback` (`CLOUDFLARE_STREAM_SIGNED_PLAYBACK`). Signed locally with `signingKey`, or through the rate-limited `/token` API without one |
+| Signed playback | Optional, off by default, for all videos: `signedPlayback` (`CLOUDFLARE_STREAM_SIGNED_PLAYBACK`). Signed locally with `signingKey`, or through the rate-limited `/token` API without one. The videos list says which. See [Signing keys](#signing-keys) |
 | Allowed origins | Per video |
 | Poster frame | Any frame (stored by Cloudflare as a fraction of the duration) |
 | Animated poster | The editor's clip as a GIF (`thumbnail.gif?time=&duration=`, 270p, 8 fps), also passed to the player as `poster` |
@@ -68,6 +67,44 @@ Or let `videoOptionsFromEnv()` read the [environment variables](../configuration
 | Watermarks | Watermark profiles (`/stream/watermarks`), created from the plugin's [watermarks](../watermarks.md) when they're saved and applied per upload (`watermark.uid`). `upload.watermarkUID` applies when an upload chooses none |
 | Webhooks | `Webhook-Signature` HMAC with a timestamp |
 | Viewing stats | Minutes delivered and countries, by day or hour, per video and library-wide. See [Viewing stats](#viewing-stats) |
+
+## Signing keys
+
+Signed videos need a token in every URL. With a `signingKey`, the plugin signs tokens on your server (RS256, no network call). Without one, it asks Cloudflare's `/token` API for each one, which is rate-limited, and the admin can't show thumbnails of signed videos, because list views never call the API.
+
+The plugin checks the key in three places:
+
+- **When the provider is built.** A truncated, garbled or non-RSA key fails right away, naming the variable (`CLOUDFLARE_STREAM_SIGNING_KEY_PEM` or `_JWK`) without printing the key. A bad secret fails the deploy instead of the first viewer.
+- **When Payload starts.** If the provider's videos are signed and there's no key, the log warns that tokens come from the rate-limited API.
+- **In the admin.** Above the videos list, each provider whose videos are signed shows how: *signed on this server with key `…`*, or a warning with the setup steps. The same is at `GET /api/videos/signing/status` and `getVideo(payload).signingStatus()`.
+
+What the plugin can't see is whether Cloudflare still has the key. `keys verify` checks that.
+
+### The `keys` command
+
+It reads the same variables as your app, and loads `.env` from the current directory.
+
+```bash
+npx payload-video-streaming keys list   --provider cloudflare   # the account's keys, marking the one in use
+npx payload-video-streaming keys create --provider cloudflare   # prints CLOUDFLARE_STREAM_SIGNING_KEY_ID and _PEM
+npx payload-video-streaming keys verify --provider cloudflare   # plays a signed video with a token signed locally
+npx payload-video-streaming keys delete <key id> --provider cloudflare
+```
+
+- `--provider` can be left out when Cloudflare is the only provider configured.
+- `create` prints the two variables on stdout and its notes on stderr, so `keys create --provider cloudflare >> .env` stores just the variables. It needs the same API token as the plugin (**Account · Stream · Edit**).
+- `list` exits with an error when the configured key id isn't in the account, for example after the key was deleted.
+- `verify` signs a short-lived token for the newest signed, ready video (or `--video <uid>`) and requests its manifest. A rejection means the key id and private key don't match, or the key was deleted or belongs to another account. It needs a signed video: unsigned videos play without checking the token.
+- `delete` refuses to delete the key the environment uses unless you pass `--force`.
+
+### Rotating the signing key
+
+Cloudflare accepts tokens from every key the account still has, so you can rotate a key without downtime:
+
+1. Create a new key: `npx payload-video-streaming keys create --provider cloudflare`. Leave the old one in place.
+2. Set the new `CLOUDFLARE_STREAM_SIGNING_KEY_ID` and `CLOUDFLARE_STREAM_SIGNING_KEY_PEM` and deploy. Check them with `keys verify`.
+3. Wait until tokens signed with the old key have expired: your longest token lifetime (`playback.expiresIn`, longer for long videos with `playback.coverDuration`), at most 24 hours after the deploy. Pages that cache playback URLs need that long too.
+4. Delete the old key: `npx payload-video-streaming keys delete <old key id> --provider cloudflare`.
 
 ## Viewing stats
 
@@ -82,7 +119,7 @@ Or let `videoOptionsFromEnv()` read the [environment variables](../configuration
 ## Good to know
 
 - **One webhook URL per account.** Environments that share an account should rely on the [sync-pending job](../webhooks.md) instead.
-- **The `/token` API is rate-limited.** Configure a `signingKey` for production traffic.
+- **The `/token` API is rate-limited.** Configure a `signingKey` for production traffic (see [Signing keys](#signing-keys)).
 - **`meta` on tus uploads:** tus metadata carries only the name, so custom `meta` keys are set with one update right after the upload is created, before any bytes arrive.
 - **`maxDurationSeconds` reserves storage minutes** until an upload completes. Lower it with `upload.maxDurationSeconds` when uploads are short.
 - **Animated posters are GIFs**, which are heavy (a 3-second clip is a few hundred KB to a few MB). Keep clips short.
@@ -98,6 +135,7 @@ Behaviour the docs leave open, checked against a real account on 2026-12-04:
 - **tus `maxDurationSeconds`** is accepted in lowercase (`maxdurationseconds`, which the plugin sends) and camelCase.
 - **Fractional thumbnail times** (`?time=1.25s`, as generated storyboards request) return the frame at that time: 1 s, 1.25 s, 1.33 s, 1.5 s and 2 s each gave a different image.
 - **`meta` on a pending tus upload** can be set with an update before any bytes arrive.
+- **Signing keys** (2026-12-07): `GET /stream/keys` answers `result: null`, not `[]`, when the account has no keys. A token signed with a key id the account doesn't have is refused with 401 on a signed video. A new key signs playable tokens right away. `test/live/keys.test.ts` checks the `keys` command end to end.
 - **A server upload's file name replaces `meta.name`.** The plugin names the file after the video's title, so Cloudflare's dashboard shows the title.
 - **Analytics limits** (the `settings` node of the GraphQL API): `streamMinutesViewedAdaptiveGroups` allows a 32-day window (`maxDuration` 2764800 s) and 92 days of history (`notOlderThan` 7948800 s), measured from the current time. A query starting at the day boundary 92 days back is rejected (`cannot request data older than 13w1d`), so the plugin reads 91 days. Errors come back with HTTP 200, e.g. `not authorized for that account` (`extensions.code: "authz"`); a token Cloudflare doesn't recognise gets HTTP 400 `9106 Authentication failed`. Checked on 2026-12-04.
 - **Watermark profiles** (2026-12-05, `test/live/live.test.ts`): profiles can be created from an image URL (JSON `{ url, name, opacity, padding, scale, position }`), not only by file upload; Cloudflare downloads the image at once and returns the profile with `downloadedFrom`, `size`, `width` and `height`. A server upload with `watermark.uid` encoded with it, and the video's `watermark` is the whole profile (uid, settings, `downloadedFrom`). Deleting the profile left the encoded video playable.

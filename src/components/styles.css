@@ -505,40 +505,40 @@
 	white-space: nowrap;
 }
 
-/* ---- Webhooks ----------------------------------------------------------------------------- */
+/* ---- Setup status (webhooks, signing) ----------------------------------------------------- */
 
-.pvs-webhook > summary {
+.pvs-setup > summary {
 	cursor: pointer;
 	font-size: 0.875em;
 	line-height: 1.45;
 	list-style-position: outside;
 }
 
-.pvs-webhook__state--success {
+.pvs-setup__state--success {
 	color: var(--pvs-success);
 }
 
-.pvs-webhook__state--warning {
+.pvs-setup__state--warning {
 	color: var(--pvs-warning);
 }
 
-.pvs-webhook__state--error {
+.pvs-setup__state--error {
 	color: var(--pvs-danger);
 }
 
-.pvs-webhook__body {
+.pvs-setup__body {
 	display: flex;
 	flex-direction: column;
 	gap: calc(var(--pvs-space) * 0.6);
 	padding: calc(var(--pvs-space) * 0.6) 0 calc(var(--pvs-space) * 0.4) var(--pvs-space);
 }
 
-.pvs-webhook__steps {
+.pvs-setup__steps {
 	margin: 0;
 	padding-left: 1.2rem;
 }
 
-.pvs-webhook__steps li + li {
+.pvs-setup__steps li + li {
 	margin-top: 0.2rem;
 }
 

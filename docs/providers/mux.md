@@ -25,15 +25,15 @@ Or let `videoOptionsFromEnv()` read the variables below. A complete config is in
 ## Setup
 
 1. **Access token.** In the Mux dashboard, open *Settings → Access Tokens* and create a token for the environment you'll use (a separate *Development* environment for local work is a good idea) with **Mux Video: Read and Write**. That's `MUX_TOKEN_ID` and `MUX_TOKEN_SECRET`.
-2. **Signing key** (only for signed playback). Create one with a token that also has **System: Write**, either in the dashboard (*Settings → Signing Keys*) or with the script below. Mux shows the private key once, as a base64-encoded PEM; store it as it is.
+2. **Signing key** (only for signed playback). Create one with a token that also has **System: Write**, either in the dashboard (*Settings → Signing Keys*) or with the CLI:
 
    ```sh
-   MUX_TOKEN_ID=… MUX_TOKEN_SECRET=… npx tsx examples/server-scripts/setup-mux.ts
+   npx payload-video-streaming keys create --provider mux
    # MUX_SIGNING_KEY_ID=…
    # MUX_SIGNING_KEY_PRIVATE=LS0tLS1CRUdJTi…
    ```
 
-   The script calls `POST /system/v1/signing-keys` through the plugin's `MuxClient`. The plugin also accepts a raw PEM (PKCS#1 or PKCS#8, with real or `\n`-escaped newlines).
+   Mux shows the private key once, as a base64-encoded PEM; store it as it is. The plugin also accepts a raw PEM (PKCS#1 or PKCS#8, with real or `\n`-escaped newlines). See [Signing keys](#signing-keys).
 3. **Webhook** (optional). In *Settings → Webhooks*, add `https://<your site>/api/videos/webhook/mux` (`videos` is the collection slug) and copy its signing secret into `MUX_WEBHOOK_SECRET`. Without a webhook, enable `syncPendingTask` (or leave the admin open: it polls while a video processes).
 4. **`serverURL`.** Mux imports caption files from a URL, so the plugin publishes each uploaded caption file at a short-lived signed URL on your server (see [Captions](#captions)). Set `serverURL` in your Payload config to a public address; without it, the plugin uses the address of the incoming request.
 
@@ -136,7 +136,31 @@ Signed playback ids need a token per kind of request. `playback()` signs four RS
 
 Poster and animated-preview options (`playback.thumbnail`, `playback.animated`) go *inside* the `t` and `g` tokens, as Mux requires; for public videos they're query parameters. The iframe URL is `player.mux.com/{id}?playback-token=…&thumbnail-token=…&storyboard-token=…`. Tokens last as long as `playback.expiresIn`, extended by `playback.coverDuration` to outlast the video.
 
-Mux has no API that creates tokens, so **without `signingKey`, signed videos get no playback URLs** (`urls: null`), on reads and from the playback endpoint alike.
+Mux has no API that creates tokens, so **without `signingKey`, signed videos get no playback URLs** (`urls: null`), on reads and from the playback endpoint alike. `muxVideo({ signedPlayback: true })` without a key fails when the provider is built; when the plugin's `upload.signedPlayback` signs Mux videos instead, the log shows an error when Payload starts, and the videos list shows it too.
+
+### Signing keys
+
+The plugin parses `signingKey` when the provider is built: a truncated, garbled or non-RSA key fails right away, naming `MUX_SIGNING_KEY_PRIVATE` without printing the key. Above the videos list, the admin shows each provider whose videos are signed, and with which key (also at `GET /api/videos/signing/status` and `getVideo(payload).signingStatus()`).
+
+The `keys` command manages the environment's keys. It needs a token with **System: Write**, reads the same variables as your app, and loads `.env` from the current directory:
+
+```sh
+npx payload-video-streaming keys list   --provider mux   # the environment's keys, marking the one in use
+npx payload-video-streaming keys create --provider mux   # prints MUX_SIGNING_KEY_ID and MUX_SIGNING_KEY_PRIVATE
+npx payload-video-streaming keys verify --provider mux   # plays a signed video with a token signed locally
+npx payload-video-streaming keys delete <key id> --provider mux
+```
+
+`verify` needs a signed, ready video (the newest one, or `--video <asset id>`): Mux plays public playback ids without checking the token. `delete` refuses to delete the key the environment uses unless you pass `--force`. The [Cloudflare guide](./cloudflare.md#the-keys-command) has the details, which are the same.
+
+### Rotating the signing key
+
+Mux accepts tokens from every key the environment still has, so you can rotate a key without downtime:
+
+1. Create a new key: `npx payload-video-streaming keys create --provider mux`. Leave the old one in place.
+2. Set the new `MUX_SIGNING_KEY_ID` and `MUX_SIGNING_KEY_PRIVATE` and deploy. Check them with `keys verify`.
+3. Wait until tokens signed with the old key have expired: your longest token lifetime (`playback.expiresIn`, longer for long videos with `playback.coverDuration`), at most 24 hours after the deploy.
+4. Delete the old key: `npx payload-video-streaming keys delete <old key id> --provider mux`.
 
 ### Captions
 

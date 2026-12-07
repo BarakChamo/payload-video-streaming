@@ -1,8 +1,9 @@
 import type { PayloadRequest } from 'payload'
 
-import type { VideoDoc, VideoPlayback } from '../types.js'
+import type { SigningStatus, VideoDoc, VideoPlayback } from '../types.js'
 import { getPlayback, posterChoices, readStoryboard, tokenLifetime } from './playback.js'
 import { ServiceSync } from './serviceSync.js'
+import { signingStatus } from './signing.js'
 import type { GetPlaybackOptions, SignedUrlArgs } from './types.js'
 
 export abstract class ServicePlayback extends ServiceSync {
@@ -38,5 +39,14 @@ export abstract class ServicePlayback extends ServiceSync {
 	 */
 	public posterChoices(doc: VideoDoc): string[] {
 		return posterChoices(this.self, doc)
+	}
+
+	/**
+	 * @description For each provider that supports signed playback: whether new videos are signed, and
+	 * whether tokens are signed on this server (`local`, with which key), through the provider's
+	 * rate-limited API (`api`), or can't be signed at all (`none`).
+	 */
+	public signingStatus(): SigningStatus[] {
+		return signingStatus(this.self)
 	}
 }

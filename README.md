@@ -200,6 +200,7 @@ videoJSXConverters()                                     // video blocks in rich
   - Turn it on with the provider's `signedPlayback` option (e.g. `cloudflareStream({ signedPlayback: true, … })`), or for every provider with `upload.signedPlayback`.
   - Readers who pass `access.playback` get tokens that outlast the video.
   - Mux needs a signing key. Bunny needs the library's token keys, with token authentication turned on in Bunny. Cloudflare works without a key, through its rate-limited token API.
+  - `npx payload-video-streaming keys create` creates a Cloudflare or Mux signing key, and `keys verify` checks the provider accepts it. A bad key fails when Payload starts, and the videos list shows how each provider signs.
   - To have both public and signed videos, configure the provider twice with different `id`s, one of them signed.
 
 → [Who can watch](./docs/rendering.md#who-can-watch) and [signed videos](./docs/rendering.md#signed-private-videos)

@@ -1,8 +1,8 @@
-import type { PayloadRequest, Where } from 'payload'
+import type { Payload, PayloadRequest, Where } from 'payload'
 
 import type { NeutralAsset, ProviderRef, VideoProvider } from '../core/provider.js'
 import type { VideoService } from '../service.js'
-import type { VideoDoc } from '../types.js'
+import type { SigningStatus, VideoDoc } from '../types.js'
 import { updateDocSilently } from './docs.js'
 import { PKG, refOf, untyped } from './shared.js'
 
@@ -123,4 +123,47 @@ export const applySigning = async (
 		}
 	}
 	return { failed, updated }
+}
+
+/** @description How each provider that supports signed playback signs its tokens. */
+export const signingStatus = (service: VideoService): SigningStatus[] =>
+	service.providers.all.flatMap((provider) =>
+		provider.playbackSigning && provider.capabilities.signedPlayback !== false
+			? [
+					{
+						label: provider.label,
+						provider: provider.id,
+						signsByDefault: signedFor(service, provider),
+						...provider.playbackSigning,
+					},
+				]
+			: [],
+	)
+
+/**
+ * @description What's wrong with a provider's signing, for the startup log: null when its videos
+ * aren't signed or are signed locally.
+ */
+export const signingProblem = (status: SigningStatus): null | string => {
+	if (!status.signsByDefault || status.mode === 'local') {
+		return null
+	}
+	return status.mode === 'api'
+		? `${status.label} videos are signed through its rate-limited token API: every signed URL is one API call, and the admin shows no thumbnails for signed videos. ${status.help}`
+		: `${status.label} videos are signed, but there's no signing key, so they won't play. ${status.help}`
+}
+
+/**
+ * @description Logs every provider whose signed videos won't play, or are signed through a
+ * rate-limited API.
+ */
+export const logSigningProblems = (service: VideoService, payload: Payload): void => {
+	for (const status of signingStatus(service)) {
+		const problem = signingProblem(status)
+		if (problem !== null && status.mode === 'none') {
+			payload.logger.error(`[${PKG}] ${problem}`)
+		} else if (problem !== null) {
+			payload.logger.warn(`[${PKG}] ${problem}`)
+		}
+	}
 }

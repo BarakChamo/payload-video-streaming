@@ -10,6 +10,7 @@ import type {
 	WatermarkSpec,
 } from './providerAssets.js'
 import type {
+	PlaybackSigning,
 	ProviderCapabilities,
 	ProviderEndpoint,
 	ProviderWebhook,
@@ -52,6 +53,7 @@ export type {
 	WatermarkSpec,
 } from './providerAssets.js'
 export type {
+	PlaybackSigning,
 	ProviderCapabilities,
 	ProviderEndpoint,
 	ProviderWebhook,
@@ -153,6 +155,11 @@ export interface VideoProvider {
 	 * New videos are created this way, and existing ones are brought in line when they sync.
 	 */
 	readonly signsPlayback?: boolean
+	/**
+	 * @description How playback tokens are signed. Present when the provider supports signed
+	 * playback.
+	 */
+	readonly playbackSigning?: PlaybackSigning
 	/** @description Longest signed-token lifetime the provider accepts, in seconds. */
 	readonly maxTokenTtlSeconds?: number
 	/** @description Builds playback URLs, signed when the asset needs it. */

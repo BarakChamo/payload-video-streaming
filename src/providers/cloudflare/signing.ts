@@ -58,14 +58,34 @@ const parseJwk = (input: object | string): NodeJsonWebKey => {
 	let jwk: unknown = input
 	if (typeof jwk === 'string') {
 		const trimmed = jwk.trim()
-		jwk = JSON.parse(
-			trimmed.startsWith('{') ? trimmed : Buffer.from(trimmed, 'base64').toString('utf8'),
-		)
+		try {
+			jwk = JSON.parse(
+				trimmed.startsWith('{') ? trimmed : Buffer.from(trimmed, 'base64').toString('utf8'),
+			)
+		} catch {
+			// JSON.parse's message quotes the input, which is a secret.
+			throw new Error(
+				'A Cloudflare Stream signing key `jwk` must be JSON, or base64-encoded JSON as Cloudflare returns it.',
+			)
+		}
 	}
 	if (!isJwkObject(jwk)) {
 		throw new Error('A Cloudflare Stream signing key `jwk` must be a JSON object.')
 	}
 	return jwk
+}
+
+/** @description Runs `createPrivateKey`, replacing OpenSSL's cryptic errors with what to check. */
+const readKey = (create: () => KeyObject, format: 'jwk' | 'pem'): KeyObject => {
+	try {
+		return create()
+	} catch {
+		throw new Error(
+			format === 'pem'
+				? 'A Cloudflare Stream signing key `pem` is not a valid private key. Is it complete, as Cloudflare returned it (base64 or PEM)?'
+				: 'A Cloudflare Stream signing key `jwk` is not a valid RSA private key.',
+		)
+	}
 }
 
 /** @description Parses a Stream signing key (PEM or JWK, plain or base64-wrapped) into a KeyObject. */
@@ -84,9 +104,10 @@ export const parseSigningKey = (input: StreamSigningKeyInput): KeyObject => {
 		}
 		// Support PEMs with literal "\n" sequences from env files
 		pem = pem.replaceAll(String.raw`\n`, '\n')
-		key = createPrivateKey({ format: 'pem', key: pem })
+		key = readKey(() => createPrivateKey({ format: 'pem', key: pem }), 'pem')
 	} else if (input.jwk !== undefined && input.jwk !== '') {
-		key = createPrivateKey({ format: 'jwk', key: parseJwk(input.jwk) })
+		const jwk = parseJwk(input.jwk)
+		key = readKey(() => createPrivateKey({ format: 'jwk', key: jwk }), 'jwk')
 	} else {
 		throw new Error('A Cloudflare Stream signing key requires either `pem` or `jwk`.')
 	}

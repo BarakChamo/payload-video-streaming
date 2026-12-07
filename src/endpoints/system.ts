@@ -1,4 +1,4 @@
-import type { Endpoint } from 'payload'
+import type { Endpoint, PayloadRequest } from 'payload'
 
 import type { VideoService } from '../service.js'
 import { hasCollectionAccess, resolveCollectionAccess } from '../utils/access.js'
@@ -90,10 +90,14 @@ export const signedEndpoints = (
 }
 
 /**
- * @description Webhook setup and health per provider, for the admin and monitoring. Unrestricted
- * `update` access only.
+ * @description A setup status endpoint for the admin and monitoring: unrestricted `update` access
+ * only, never cached.
  */
-export const webhookStatusEndpoint = (service: VideoService): Endpoint => ({
+const statusEndpoint = (
+	service: VideoService,
+	path: string,
+	read: (req: PayloadRequest) => Promise<unknown[]> | unknown[],
+): Endpoint => ({
 	handler: handle(async (req) => {
 		const access = await resolveCollectionAccess({
 			collectionSlug: service.collectionSlug,
@@ -104,13 +108,21 @@ export const webhookStatusEndpoint = (service: VideoService): Endpoint => ({
 			throw new HttpError(403, FORBIDDEN)
 		}
 		return jsonResponse(
-			{ providers: await service.webhookStatus(req) },
+			{ providers: await read(req) },
 			{ headers: { 'Cache-Control': 'private, no-store' } },
 		)
 	}),
 	method: 'get',
-	path: '/webhooks/status',
+	path,
 })
+
+/** @description Webhook setup and health per provider (`GET /webhooks/status`). */
+export const webhookStatusEndpoint = (service: VideoService): Endpoint =>
+	statusEndpoint(service, '/webhooks/status', async (req) => service.webhookStatus(req))
+
+/** @description How each provider signs playback tokens (`GET /signing/status`). */
+export const signingStatusEndpoint = (service: VideoService): Endpoint =>
+	statusEndpoint(service, '/signing/status', () => service.signingStatus())
 
 /** @description Extra endpoints contributed by providers, e.g. /providers/cloudflare/… */
 export const providerEndpoints = (service: VideoService): Endpoint[] =>

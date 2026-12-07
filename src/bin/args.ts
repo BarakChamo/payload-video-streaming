@@ -137,6 +137,59 @@ export const parseOrphansArgs = (argv: string[]): OrphansCliOptions => {
 	}
 }
 
+const KEYS_ACTIONS = ['create', 'delete', 'list', 'verify'] as const
+
+export interface KeysCliOptions {
+	action: (typeof KEYS_ACTIONS)[number]
+	force: boolean
+	/** @description The key to delete (`delete`). */
+	keyId?: string
+	/** @description Undefined: the only provider in the environment that has signing keys. */
+	provider?: string
+	/** @description The video to test with (`verify`). Default: a signed, ready video. */
+	video?: string
+}
+
+const isKeysAction = (value: string): value is KeysCliOptions['action'] =>
+	(KEYS_ACTIONS as readonly string[]).includes(value)
+
+/** @description Options for `payload-video-streaming keys [list|create|delete <id>|verify]`. */
+export const parseKeysArgs = (argv: string[]): KeysCliOptions => {
+	const { positionals, values } = parseArgs({
+		allowPositionals: true,
+		args: argv,
+		options: {
+			force: { type: 'boolean' },
+			provider: { type: 'string' },
+			video: { type: 'string' },
+		},
+		strict: true,
+	})
+	const [action = 'list', keyId, ...extra] = positionals
+	if (!isKeysAction(action)) {
+		throw new Error(`Unknown keys command "${action}". Use one of: ${KEYS_ACTIONS.join(', ')}`)
+	}
+	if (action === 'delete' && !isNonEmptyString(keyId)) {
+		throw new Error('keys delete needs the id of the key to delete: keys delete <id>')
+	}
+	if (extra.length > 0 || (action !== 'delete' && keyId !== undefined)) {
+		throw new Error(`Unexpected argument "${extra[0] ?? keyId}"`)
+	}
+	if (values.video !== undefined && action !== 'verify') {
+		throw new Error('--video only applies to keys verify')
+	}
+	if (values.force === true && action !== 'delete') {
+		throw new Error('--force only applies to keys delete')
+	}
+	return {
+		action,
+		force: Boolean(values.force),
+		keyId,
+		provider: values.provider,
+		video: values.video,
+	}
+}
+
 export interface WebhooksCliOptions {
 	apiRoute: string
 	check: boolean
@@ -212,6 +265,12 @@ Commands:
       --force           With --register: replace a different URL that is already registered
       --collection <slug>  The videos collection (default: videos)
       --api-route <path>   Payload's API route (default: /api)
+  keys [list]         List the signing keys of a provider's account, marking the one in use
+      create            Create a signing key and print its environment variables (shown once)
+      delete <id>       Delete a signing key; --force to delete the one this environment uses
+      verify            Sign a token with the configured key and check the provider accepts it
+      --provider <id>   cloudflare | mux (default: the only one configured)
+      --video <id>      With verify: the signed video to test with (default: the newest one)
   orphans             List provider videos no document references (a dry run); --delete deletes them
       --delete          Delete the orphans listed (default: only list them)
       --older-than <days>  Skip videos newer than this (default: orphans.olderThanDays, 7)

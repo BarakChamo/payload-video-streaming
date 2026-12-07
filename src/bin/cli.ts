@@ -13,13 +13,18 @@ const fileExists = async (file: string): Promise<boolean> => {
 
 const main = async (): Promise<void> => {
 	const [command, ...rest] = process.argv.slice(2)
-	if (command === 'webhooks') {
+	if (command === 'webhooks' || command === 'keys') {
 		// Read the app's .env like Payload's own CLI does (variables already set win).
 		if ((await fileExists('.env')) && typeof process.loadEnvFile === 'function') {
 			process.loadEnvFile('.env')
 		}
-		const { runWebhooks } = await import('./webhooks.js')
-		process.exitCode = await runWebhooks(rest)
+		if (command === 'keys') {
+			const { runKeys } = await import('./keys.js')
+			process.exitCode = await runKeys(rest)
+		} else {
+			const { runWebhooks } = await import('./webhooks.js')
+			process.exitCode = await runWebhooks(rest)
+		}
 	} else if (command === 'orphans') {
 		const { runOrphans } = await import('./orphans.js')
 		process.exitCode = await runOrphans(rest)

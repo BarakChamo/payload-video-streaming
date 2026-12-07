@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Added
+
+- **`keys` command** for Cloudflare Stream and Mux signing keys: `keys list` (marks the key in use, and fails when the account no longer has it), `keys create` (prints the environment variables; the private key is shown once), `keys verify` (plays a signed video with a token signed locally, so a key id and private key that don't match are caught before viewers see it) and `keys delete` (refuses the key in use without `--force`). The provider guides document zero-downtime key rotation.
+- **Signing status:** above the videos list, the admin shows each provider whose videos are signed, and whether its tokens are signed on your server (with which key), through Cloudflare's rate-limited token API, or not at all. Also at `GET /api/videos/signing/status` and `getVideo(payload).signingStatus()`. When Payload starts, the log warns about API signing and shows an error for signed videos that can't play. Providers describe their signing with the new `playbackSigning` property (`PlaybackSigning` type).
+
+### Changed
+
+- Signing keys (`CLOUDFLARE_STREAM_SIGNING_KEY_PEM` / `_JWK`, `MUX_SIGNING_KEY_PRIVATE`) are parsed when the provider is built, so a truncated, garbled or non-RSA key fails at startup, naming the variable, instead of on the first signed playback. The error never includes the key.
+- The admin strings `webhookDetails` and `webhookSetUp` are now `setupDetails` and `setupSetUp`, shared by the webhook and signing panels; the panels' CSS classes are `pvs-setup*` instead of `pvs-webhook*`.
+- `examples/server-scripts/setup-cloudflare.ts` and `setup-mux.ts` are gone: `keys create` and `webhooks --register cloudflare` do the same.
+
+### Fixed
+
+- `StreamClient.listSigningKeys()` returns `[]` for an account without keys. Cloudflare answers `null` then, which was passed through.
+
 ### Development
 
 - [jscpd](https://github.com/kucherenko/jscpd) checks for duplicated code (part of `npm run check`), and `npm run check:dependencies` audits production dependencies with `bun audit`; the CI `quality` job runs both. `devEngines` asks for Node 24.22.3 or later for development.

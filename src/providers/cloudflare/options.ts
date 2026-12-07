@@ -1,5 +1,7 @@
+import { errorMessage } from '../../utils/guards.js'
 import { isAbsoluteUrl, isOptionsObject, nonEmpty, trimBaseUrl } from '../optionHelpers.js'
 import { BASIC_UPLOAD_MAX_BYTES } from './client.js'
+import { parseSigningKey } from './signing.js'
 import { normalizeTusChunkSize, TUS_DEFAULT_CHUNK_SIZE } from './tus.js'
 import type { StreamAccessRule } from './types.js'
 import type { IframeOptions, ThumbnailOptions } from './urls.js'
@@ -173,6 +175,16 @@ const validateSigningKey = (signingKey: CloudflareSigningKey | undefined): void 
 	const hasJwk = signingKey.jwk !== undefined && signingKey.jwk !== ''
 	if (!hasPem && !hasJwk) {
 		fail('`signingKey` requires `pem` or `jwk`')
+	}
+	// Parse now, so a truncated or wrong secret fails at startup rather than on the first viewer.
+	try {
+		const { jwk, keyId, pem } = signingKey
+		parseSigningKey(hasPem ? { keyId, pem: pem ?? '' } : { jwk: jwk ?? '', keyId })
+	} catch (error) {
+		const variable = hasPem
+			? 'CLOUDFLARE_STREAM_SIGNING_KEY_PEM'
+			: 'CLOUDFLARE_STREAM_SIGNING_KEY_JWK'
+		fail(`\`signingKey\` (${variable}) can't be used: ${errorMessage(error)}`)
 	}
 }
 

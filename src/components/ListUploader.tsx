@@ -5,6 +5,7 @@ import React, { useState } from 'react'
 import type { ClientProviderInfo } from '../core/provider.js'
 import { BulkUploader } from './BulkUploader.js'
 import { errorMessage } from './errorMessage.js'
+import { SigningStatusPanel } from './SigningStatusPanel.js'
 import { Notice, PvsButton } from './ui.js'
 import { Uploader } from './Uploader.js'
 import { usePluginApi } from './usePluginApi.js'
@@ -81,6 +82,7 @@ export function ListUploader(
 				</div>
 			</div>
 			<WebhookStatusPanel api={api} />
+			<SigningStatusPanel api={api} />
 			{mode === 'upload' && (
 				<Uploader
 					api={api}

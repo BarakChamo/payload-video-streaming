@@ -4,6 +4,7 @@ import type {
 	ImportInput,
 	NeutralAsset,
 	PlaybackOptions,
+	PlaybackSigning,
 	PlaybackResult,
 	ProviderRef,
 	ProviderWebhook,
@@ -15,7 +16,7 @@ import type {
 	VideoProvider,
 } from '../../core/provider.js'
 import { nonEmpty } from '../guards.js'
-import { MUX_CAPABILITIES, MUX_WEBHOOK_SETUP } from './capabilities.js'
+import { MUX_CAPABILITIES, MUX_WEBHOOK_SETUP, muxSigningHelp } from './capabilities.js'
 import { MuxClient, MuxError } from './client.js'
 import { muxAssetToNeutral } from './mapping.js'
 import type { MuxVideoOptions, ResolvedMuxVideoOptions } from './options.js'
@@ -192,6 +193,14 @@ export class MuxVideoProvider implements VideoProvider {
 	 */
 	public get signsPlayback(): boolean | undefined {
 		return this.options.signedPlayback
+	}
+
+	/** @description Signs locally with `signingKey`. Mux has no API that mints tokens. */
+	public get playbackSigning(): PlaybackSigning {
+		const key = this.options.signingKey
+		return key
+			? { help: muxSigningHelp(true), keyId: key.keyId, mode: 'local' }
+			: { help: muxSigningHelp(false), mode: 'none' }
 	}
 
 	public async playback(asset: StoredAsset, options: PlaybackOptions): Promise<PlaybackResult> {

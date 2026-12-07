@@ -4,6 +4,7 @@ import type {
 	ImportInput,
 	NeutralAsset,
 	PlaybackOptions,
+	PlaybackSigning,
 	PlaybackResult,
 	ProviderRef,
 	ProviderWebhook,
@@ -15,7 +16,7 @@ import type {
 } from '../../core/provider.js'
 import type { ProviderStats } from '../../core/stats.js'
 import { leadingInt, nonEmpty } from '../guards.js'
-import { BUNNY_CAPABILITIES, BUNNY_WEBHOOK_SETUP } from './capabilities.js'
+import { BUNNY_CAPABILITIES, BUNNY_WEBHOOK_SETUP, bunnySigningHelp } from './capabilities.js'
 import { BunnyStreamClient, BunnyStreamError } from './client.js'
 import { metaTag, toMetaTags, videoToAsset } from './mapping.js'
 import type { BunnyStreamOptions, ResolvedBunnyStreamOptions } from './options.js'
@@ -71,6 +72,13 @@ export class BunnyStreamProvider implements VideoProvider {
 	 */
 	public get signsPlayback(): boolean {
 		return this.options.signedPlayback
+	}
+
+	/** @description Signs locally with the library's token keys (they have no id). */
+	public get playbackSigning(): PlaybackSigning {
+		const { cdnTokenKey, embedTokenKey } = this.options
+		const local = cdnTokenKey !== undefined || embedTokenKey !== undefined
+		return { help: bunnySigningHelp(local), mode: local ? 'local' : 'none' }
 	}
 
 	private get context(): BunnyContext {

@@ -24,6 +24,7 @@ export type {
 	OrphanVideo,
 	ResolvedVideoOptions,
 	ResolvedWatermarks,
+	SigningStatus,
 	SyncPendingResult,
 	WebhookHealth,
 	WebhookStatus,

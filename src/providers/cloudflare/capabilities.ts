@@ -38,3 +38,12 @@ export const CLOUDFLARE_WEBHOOK_SETUP: WebhookSetup = {
 		'Set the secret as CLOUDFLARE_STREAM_WEBHOOK_SECRET (or `webhook.secret`).',
 	],
 }
+
+/**
+ * @description What to do about signing, shown by the admin's signing status and the startup check:
+ * check the key in use (`local`), or set one up.
+ */
+export const cloudflareSigningHelp = (local: boolean): string =>
+	local
+		? 'Check that Cloudflare accepts the key: `npx payload-video-streaming keys verify --provider cloudflare`. To rotate it, see "Rotating the signing key" in the Cloudflare Stream docs.'
+		: 'Create a key with `npx payload-video-streaming keys create --provider cloudflare` and set CLOUDFLARE_STREAM_SIGNING_KEY_ID and CLOUDFLARE_STREAM_SIGNING_KEY_PEM (`signingKey`).'

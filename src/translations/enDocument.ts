@@ -92,13 +92,16 @@ export const enDocument = {
 	posterType: 'Poster type',
 	posterUseFrame: 'Use this frame',
 
+	// Setup status (webhooks, signing)
+	setupDetails: 'Details',
+	setupSetUp: 'Set up',
+
 	// Webhook status
 	agoDays: '{{count}} days ago',
 	agoHours: '{{count}} h ago',
 	agoJustNow: 'just now',
 	agoMinutes: '{{count}} min ago',
 	webhookCheckSecret: 'Check that {{secret}} is {{location}}.',
-	webhookDetails: 'Details',
 	webhookLine: '{{provider}} webhook: {{state}}',
 	webhookLocalhost:
 		"Providers can't reach localhost: in development, expose it with a tunnel (e.g. `cloudflared tunnel --url http://localhost:3000`) or rely on admin polling.",
@@ -106,10 +109,17 @@ export const enDocument = {
 		'off. Videos update while someone has them open in the admin, or with syncPendingTask.',
 	webhookRefused: 'refused the last delivery ({{reason}}, {{ago}}).',
 	webhookServerUrl: 'Set `serverURL` in your Payload config to see the full URL.',
-	webhookSetUp: 'Set up',
 	webhookUrl: 'URL to register:',
 	webhookWaiting: 'configured, nothing received yet. Check that the URL below is registered.',
 	webhookWorking: 'working, last delivery {{ago}}.',
+
+	// Signing status
+	signingApi:
+		"through its rate-limited token API. Each signed URL is one API call, and the admin can't show thumbnails of signed videos.",
+	signingLine: '{{provider}} signed playback: {{state}}',
+	signingLocal: 'signed on this server.',
+	signingLocalKey: 'signed on this server with key `{{keyId}}`.',
+	signingNone: "no signing key, so signed videos won't play.",
 
 	// Viewing stats panel
 	statsActiveDays: 'Only days with activity',

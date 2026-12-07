@@ -15,6 +15,7 @@ import {
 	cloudflareStream,
 } from '../../../src/providers/cloudflare/provider.js'
 import { defined } from '../../helpers/defined.js'
+import { base64Pem } from '../../helpers/keys.js'
 
 const base = { accountId: 'acc', apiToken: 'tok' }
 
@@ -92,6 +93,7 @@ describe('resolveCloudflareOptions', () => {
 
 describe('cloudflareOptionsFromEnv', () => {
 	it('maps environment variables to options', () => {
+		const pem = base64Pem()
 		const o = cloudflareOptionsFromEnv({
 			CLOUDFLARE_ACCOUNT_ID: 'a',
 			CLOUDFLARE_STREAM_ALLOWED_ORIGINS: 'example.com, *.example.com',
@@ -102,7 +104,7 @@ describe('cloudflareOptionsFromEnv', () => {
 			CLOUDFLARE_STREAM_DIRECT_UPLOAD_MAX_BYTES: '1048576',
 			CLOUDFLARE_STREAM_MAX_DURATION_SECONDS: '120',
 			CLOUDFLARE_STREAM_SIGNING_KEY_ID: 'kid',
-			CLOUDFLARE_STREAM_SIGNING_KEY_PEM: 'pem',
+			CLOUDFLARE_STREAM_SIGNING_KEY_PEM: pem,
 			CLOUDFLARE_STREAM_WATERMARK_UID: 'wm',
 			CLOUDFLARE_STREAM_WEBHOOK_SECRET: 'sec',
 		})
@@ -112,7 +114,7 @@ describe('cloudflareOptionsFromEnv', () => {
 			apiToken: 't',
 			customerCode: 'abc',
 			deliveryBaseUrl: 'https://video.example.com',
-			signingKey: { keyId: 'kid', pem: 'pem' },
+			signingKey: { keyId: 'kid', pem },
 			upload: {
 				allowedOrigins: ['example.com', '*.example.com'],
 				directUploadMaxBytes: 1_048_576,

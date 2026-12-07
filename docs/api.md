@@ -35,6 +35,7 @@ All paths are under `/api/<collectionSlug>` (default `/api/videos`). Collection 
 | `GET` | `/watermarks/options` | With `watermarks`: `{ watermarks: [{ id, name }], default }`, the watermarks the caller may choose. Needs `create` or `update` access |
 | `POST` | `/webhook/:provider` | Webhook receiver for that provider (signature-verified, no session needed). 404 when the provider has no webhook secret configured. See [Webhooks](./webhooks.md) |
 | `GET` | `/webhooks/status` | Per provider: whether webhooks are configured, the URL to register, setup steps, and the last delivery and rejection. Needs unrestricted `update` access |
+| `GET` | `/signing/status` | Per provider that supports signed playback: whether new videos are signed (`signsByDefault`), and whether tokens are signed on this server (`mode: 'local'`, with `keyId`), through the provider's rate-limited API (`'api'`) or not at all (`'none'`), with `help` on what to do. Needs unrestricted `update` access |
 | `GET` | `/:id/playback` | Playback URLs, with a signed token when needed. Query: `expiresIn`, `downloadable` |
 | `GET` | `/:id/poster-choices` | The generated thumbnails editors can choose as the poster (Bunny) |
 | `GET` | `/storyboard/:id.vtt` | A generated storyboard (Cloudflare, Bunny). Signed URL from `playback.urls.storyboard`; no session needed |
@@ -140,6 +141,7 @@ await videos.adoptExisting({ creator })         // create documents for untracke
 await videos.cleanupOrphans({ olderThanDays: 7 }) // provider videos no document references (dry run; dryRun: false deletes), see Orphan cleanup
 await videos.applySigning()                     // after changing a provider's signedPlayback → { updated, failed }
 await videos.webhookStatus(req, 'https://example.com') // per provider: URL to register, setup, last delivery/rejection
+videos.signingStatus()                          // per provider: where playback tokens are signed, and with which key
 await videos.stats(id, { range: '30d' })       // viewing stats from the provider (cached), see Viewing stats
 await videos.libraryStats({ provider: 'mux', range: '7d' })
 await videos.getPlayback(doc, { expiresIn: 600 })
@@ -172,7 +174,7 @@ Each provider's iframe takes player options in its own format. The mapping is a 
 Providers implement the `VideoProvider` interface exported from the package root. It covers:
 
 - uploads, asset reads and updates, and playback URLs;
-- optional captions, audio tracks (`capabilities.audioTracks` with `audioTracks.add/list/remove`, and `update` when tracks can be renamed or made the default), downloads and webhooks. `webhookSetup` explains webhook setup to the CLI, the admin and error messages.
+- optional captions, audio tracks (`capabilities.audioTracks` with `audioTracks.add/list/remove`, and `update` when tracks can be renamed or made the default), downloads and webhooks. `webhookSetup` explains webhook setup to the CLI, the admin and error messages, and `playbackSigning` says how playback tokens are signed (`local`, `api` or `none`, with the key id and what to do), for the admin's signing status and the startup check.
 - posters and seek previews:
   - `capabilities.posterFrame`: `time`, or `choices` with `posterChoices()`;
   - `capabilities.animatedPoster`: `clip` or `preview`;

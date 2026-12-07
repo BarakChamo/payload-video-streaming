@@ -5,7 +5,7 @@
  *
  * - MUX_TOKEN_ID, MUX_TOKEN_SECRET: an access token with Mux Video read + write
  * - MUX_SIGNING_KEY_ID, MUX_SIGNING_KEY_PRIVATE: only for private (signed) videos; create them with
- *   examples/server-scripts/setup-mux.ts
+ *   `npx payload-video-streaming keys create --provider mux`
  * - MUX_WEBHOOK_SECRET: optional, the signing secret of the webhook pointing at
  *   /api/videos/webhook/mux
  *

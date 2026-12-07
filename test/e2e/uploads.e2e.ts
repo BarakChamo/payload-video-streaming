@@ -100,6 +100,29 @@ test.describe('Upload flows', () => {
 		await expect(line.locator('ol li').first()).toBeVisible()
 	})
 
+	test('shows how signed videos are signed on the videos list', async ({ page }) => {
+		const provider = process.env.VIDEO_PROVIDER ?? 'cloudflare'
+		test.skip(real || provider === 'bunny', "The fake's private instances are Cloudflare and Mux")
+		await loginAdmin(page)
+		await page.goto('/admin/collections/videos')
+		// The dev app's `<provider>-private` instance signs every video. The Mux fake hands out a signing
+		// key; the Cloudflare one has none, so its tokens come from the rate-limited /token API.
+		const line = page
+			.getByTestId('video-signing-status')
+			.locator(`details[data-provider="${provider}-private"]`)
+		await expect(line).toBeVisible({ timeout: 60_000 })
+		await line.locator('summary').click()
+		if (provider === 'mux') {
+			await expect(line).toHaveAttribute('data-tone', 'success')
+			await expect(line).toContainText('signed playback: signed on this server with key')
+			await expect(line).toContainText('keys verify --provider mux')
+		} else {
+			await expect(line).toHaveAttribute('data-tone', 'warning')
+			await expect(line).toContainText('through its rate-limited token API')
+			await expect(line).toContainText('keys create --provider cloudflare')
+		}
+	})
+
 	test('uploads a new video from a videoField and selects it', async ({ page }) => {
 		await loginAdmin(page)
 		await page.goto('/admin/collections/posts/create')

@@ -3,7 +3,12 @@ import type { Endpoint } from 'payload'
 import type { VideoService } from '../service.js'
 import { captionEndpoints } from './captions.js'
 import { audioEndpoints, downloadEndpoints } from './media.js'
-import { providerEndpoints, signedEndpoints, webhookStatusEndpoint } from './system.js'
+import {
+	providerEndpoints,
+	signedEndpoints,
+	signingStatusEndpoint,
+	webhookStatusEndpoint,
+} from './system.js'
 import { uploadEndpoints } from './uploads.js'
 import { statsEndpoints, videoEndpoints } from './video.js'
 
@@ -22,6 +27,7 @@ export const buildEndpoints = (service: VideoService): Endpoint[] => {
 		syncPending,
 		webhook,
 		webhookStatusEndpoint(service),
+		signingStatusEndpoint(service),
 		...(statsEnabled ? [libraryStats] : []),
 		storyboard,
 		captionSource,

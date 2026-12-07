@@ -66,6 +66,7 @@ Run locally on 2026-12-05 for 0.6.1 (the tooling change: oxfmt, oxlint with the 
 | Orphan cleanup against **real** Cloudflare, Mux and Bunny (`test/live/orphans-<provider>.test.ts`, filtered by a creator unique to the run) | ✅ 3/3 each on 2026-12-05 (dry run first found nothing; then the unreferenced video was listed, deleted, and a recorded failed delete retried); accounts left with 0 test videos | n/a |
 | Viewing stats end to end against **real** Cloudflare, Mux and Bunny (`npm run live:stats`: import, three WebKit playback sessions each, poll `stats()`) | ✅ on 2026-12-04: Cloudflare 60 s delivered; Bunny 3 views, 28 s; Mux 2 views, 2 unique viewers, 66 s, with retention; all within six minutes; test videos deleted | n/a |
 | Whole live suite after the 0.6.1 refactor (`npm run test:live`: Cloudflare, Mux and Bunny APIs, the plugin end to end, uploads, posters, watermarks, audio tracks, orphan cleanup; Bunny with token authentication on) | ✅ on 2026-12-05: 48 tests (44 passed, 4 webhook-delivery tests skipped without a tunnel) after two test fixes (the Mux watermark test in its own file, one Payload setup per file; the Bunny poster check compares the URL path now that it carries a token); accounts left with 0 videos | n/a |
+| The `keys` command against **real** Cloudflare and Mux (`test/live/keys.test.ts`, and by hand: `keys list`, `create`, `verify` with the new key, a mismatched key id and a truncated PEM, `delete` with and without `--force`) | ✅ 3/3 on 2026-12-07; Cloudflare back to 0 keys and 0 videos, Mux back to its one configured key | n/a |
 | Build (`tsc` declarations + SWC) and `npm run check:dist` | ✅ 1052.3 kB unpacked (budget 1.3 MB; JavaScript without comments or whitespace, names kept); no `cloudflare` or `@mux/ts` reference in `dist/` | n/a |
 
 No database ran in a container. Coverage was last measured before the multi-provider work (91% of statements, 85% of branches of the server code); the admin React components are covered by the E2E suite instead.
@@ -90,6 +91,8 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 - Webhook signatures: valid, tampered, stale, malformed and multi-signature cases.
 - The admin REST client used by the components (`createPluginApi`): every route, JSON and multipart bodies, error messages.
 - The `payload-video-streaming-fake` CLI (start-up, API, clean shutdown) and the CLI argument parsing for `fake` and `migrate-cf-stream`.
+- The `keys` command against the Cloudflare and Mux fakes (`test/unit/keys-cli.test.ts`): choosing the provider, creating a key (only the variables on stdout), listing it as in use, verifying it against a signed video, rejecting a deleted key, refusing to verify with a broken key without printing it, and deleting a retired key but not the one in use.
+- Signing keys checked when the provider is built (truncated, garbled, JWK and non-RSA keys; the error names the variable, never the key), each provider's `playbackSigning`, `signingStatus()`, and the startup warnings (`test/unit/signing-status.test.ts`).
 - The provider registry: capability declarations must match implemented methods, duplicate ids, `defaultProvider`, 501s for unknown providers and unsupported features.
 - `videoOptionsFromEnv`: providers from `CLOUDFLARE_*`, the core `VIDEO_*` variables and their old fallbacks, overrides.
 - The `put-chunked` uploader (`ChunkedUpload`): Content-Range chunks, server-acknowledged ranges, errors, pause and resume.
@@ -117,6 +120,7 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 - Settings pushed to the provider *before* the database write: rejected changes abort the update, changes that came from the provider are not pushed back, and a poster time set before the duration is known is applied when the video is ready.
 - `afterDelete` clean-up (tolerates a 404, respects delete access).
 - Public and signed playback (self-signed tokens and the `/token` fallback, which is never called on plain reads).
+- Signing status (`test/int/signing-status.test.ts`, every provider): `GET /signing/status` and `signingStatus()` report local signing with the fake's key, and only users who may update every video see it.
 - The virtual `playback` field, including through relationships and with `select`.
 - Captions and downloads CRUD and validation.
 - Audio tracks (`test/int/audio-tracks.test.ts`, every provider): adding from a URL or an upload collection file (its absolute URL reaches the provider), status to ready, rename, Cloudflare's default rules, delete, unique names, validation and access; `501` on Bunny.
@@ -135,6 +139,7 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
   - The hls.js example player plays real HLS media from the fake server's fixture in a video field, a layout block and rich text, with block settings applied.
   - A private video without a signing key is signed in the browser through the playback endpoint, for both the iframe and the hls.js player.
   - Admin block rows show the selected video's label.
+- The webhook and signing status panels above the videos list (signing: the fake Mux instance signs on the server with its key; the fake Cloudflare instance warns that tokens come from the rate-limited API).
 - Upload from the list view, then status polling, the player iframe, the synced sidebar fields, caption upload, MP4 download enablement, the list thumbnail, and delete.
 - Resumable tus upload from the create view.
 - Import from URL.
@@ -160,6 +165,7 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 - **Real webhook delivery** (`test/live/webhook-delivery.test.ts`, opt-in): Payload is served on a local port, exposed by a `cloudflared` quick tunnel (or an existing public URL: `VIDEO_LIVE_WEBHOOK_PUBLIC_URL` + `VIDEO_LIVE_WEBHOOK_PORT`), and the account webhook is registered to it. A video is then uploaded, and the test asserts that Cloudflare's signed webhook alone moves the document to `ready` (no sync or API polling). The previous webhook is restored afterwards.
 - **Mux and Bunny webhook delivery** (`test/live/webhook-delivery-mux.test.ts`, `webhook-delivery-bunny.test.ts`): the same, for webhooks registered by hand in the dashboards. Set `VIDEO_LIVE_WEBHOOK_PUBLIC_URL` and `VIDEO_LIVE_WEBHOOK_PORT`, register `<url>/api/videos/webhook/mux` and `…/bunny`, and set `MUX_WEBHOOK_SECRET` (Bunny uses `BUNNY_STREAM_WEBHOOK_SECRET`, the Read-Only API key). `npx payload-video-streaming webhooks --url <url>` prints the steps.
 - 404 handling.
+- **The `keys` command** (`test/live/keys.test.ts`, Cloudflare and Mux): a new key is created, listed as in use, accepted by the provider for a signed video imported for the test, a mismatched key id is refused with 401, and the key is deleted. On Mux, `verify` also finds the signed video on its own. The key in the environment is never touched.
 - `adoptExisting()` + `syncPending()` against the real list API: an untracked video is adopted and settled to `ready` without webhooks.
 - The full plugin flow through Payload: upload, sync, public playback, toggling `signedPlayback` (pushed to Cloudflare), signed playback, and deleting the document, which removes the video from Cloudflare.
 
@@ -172,6 +178,7 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 - Cloudflare can't create audio downloads for videos without an audio track; the admin shows its error.
 - A basic upload sets Cloudflare's `meta.name` to the file name, so adopted videos take their title from it.
 - `POST /sync-pending` refreshed every pending document even when the caller's update access was limited to their own documents. It now applies that constraint.
+- `GET /stream/keys` answers `result: null`, not `[]`, for an account without signing keys; `listSigningKeys()` passed the `null` through. It now returns `[]`, and the fake answers the same way.
 
 ## Not covered or known limitations
 

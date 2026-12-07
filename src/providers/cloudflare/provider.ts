@@ -4,6 +4,7 @@ import type {
 	ImportInput,
 	NeutralAsset,
 	PlaybackOptions,
+	PlaybackSigning,
 	PlaybackResult,
 	ProviderRef,
 	ProviderWebhook,
@@ -15,7 +16,11 @@ import type {
 } from '../../core/provider.js'
 import type { ProviderStats } from '../../core/stats.js'
 import { nonEmpty } from '../guards.js'
-import { CLOUDFLARE_CAPABILITIES, CLOUDFLARE_WEBHOOK_SETUP } from './capabilities.js'
+import {
+	CLOUDFLARE_CAPABILITIES,
+	CLOUDFLARE_WEBHOOK_SETUP,
+	cloudflareSigningHelp,
+} from './capabilities.js'
 import { CloudflareStreamError, StreamClient } from './client.js'
 import { videoToAsset } from './mapping.js'
 import type { CloudflareStreamOptions, ResolvedCloudflareStreamOptions } from './options.js'
@@ -238,6 +243,14 @@ export class CloudflareStreamProvider implements VideoProvider {
 	 */
 	public get signsPlayback(): boolean | undefined {
 		return this.options.signedPlayback
+	}
+
+	/** @description Signs locally with `signingKey`, else through the rate-limited `/token` API. */
+	public get playbackSigning(): PlaybackSigning {
+		const key = this.options.signingKey
+		return key
+			? { help: cloudflareSigningHelp(true), keyId: key.keyId, mode: 'local' }
+			: { help: cloudflareSigningHelp(false), mode: 'api' }
 	}
 
 	public async playback(asset: StoredAsset, options: PlaybackOptions): Promise<PlaybackResult> {

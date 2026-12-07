@@ -1,4 +1,4 @@
-import type { CollectionConfig, Config, Plugin } from 'payload'
+import type { CollectionConfig, Config, Payload, Plugin } from 'payload'
 import { deepMergeSimple } from 'payload/shared'
 
 import { videoBlock } from './blocks.js'
@@ -7,6 +7,7 @@ import { resolveOptions } from './options.js'
 import { withEmbeddedReads } from './plugin/embeddedReads.js'
 import { addAutoRun, addCleanupOrphansTask, addSyncPendingTask } from './plugin/tasks.js'
 import { SERVICE_KEY, VideoService } from './service.js'
+import { logSigningProblems } from './service/signing.js'
 import { translations } from './translations/index.js'
 import type { ResolvedVideoOptions, VideoPluginOptions } from './types.js'
 import { isNonEmptyString, isTruthy } from './utils/guards.js'
@@ -100,22 +101,27 @@ const addVideoBlock = (
 	config.blocks = [...(config.blocks ?? []), block]
 }
 
-/**
- * @description Checks, when Payload starts (once every plugin has added its collections), that
- * `audioTracks.sourceCollection` is an upload collection.
- */
-const checkSourceCollectionOnInit = (config: Config, sourceCollection: string): void => {
+/** @description Runs `check` when Payload starts, before any `onInit` set earlier. */
+const addOnInit = (config: Config, check: (payload: Payload) => void): void => {
 	const onInit = config.onInit
 	config.onInit = async (payload) => {
-		const sourceConfig = (
-			payload.collections as Record<string, { config: { upload?: unknown } } | undefined>
-		)[sourceCollection]
-		if (!isTruthy(sourceConfig?.config.upload)) {
-			throw new Error(
-				`${PKG} \`audioTracks.sourceCollection\` must be an upload collection, but "${sourceCollection}" isn't one`,
-			)
-		}
+		check(payload)
 		await onInit?.(payload)
+	}
+}
+
+/**
+ * @description Checks, once every plugin has added its collections, that
+ * `audioTracks.sourceCollection` is an upload collection.
+ */
+const checkSourceCollection = (payload: Payload, sourceCollection: string): void => {
+	const sourceConfig = (
+		payload.collections as Record<string, { config: { upload?: unknown } } | undefined>
+	)[sourceCollection]
+	if (!isTruthy(sourceConfig?.config.upload)) {
+		throw new Error(
+			`${PKG} \`audioTracks.sourceCollection\` must be an upload collection, but "${sourceCollection}" isn't one`,
+		)
 	}
 }
 
@@ -151,9 +157,14 @@ export const videoPlugin =
 		}
 		addAutoRun(config, [task, orphanTask], enabled)
 
-		const sourceCollection = options.audioTracks.sourceCollection
-		if (enabled && isNonEmptyString(sourceCollection)) {
-			checkSourceCollectionOnInit(config, sourceCollection)
+		if (enabled) {
+			const { sourceCollection } = options.audioTracks
+			addOnInit(config, (payload) => {
+				if (isNonEmptyString(sourceCollection)) {
+					checkSourceCollection(payload, sourceCollection)
+				}
+				logSigningProblems(service, payload)
+			})
 		}
 
 		return config

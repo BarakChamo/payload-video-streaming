@@ -1,5 +1,7 @@
+import { errorMessage } from '../../utils/guards.js'
 import { isAbsoluteUrl, isOptionsObject, nonEmpty, trimBaseUrl } from '../optionHelpers.js'
 import { MUX_CHUNK_MULTIPLE } from './client.js'
+import { parseMuxSigningKey } from './signing.js'
 import type { MuxSigningKeyInput } from './signing.js'
 import type { MuxAnimatedOptions, MuxDeliveryBaseUrls, MuxThumbnailOptions } from './urls.js'
 import { MUX_DELIVERY_BASE_URLS } from './urls.js'
@@ -172,6 +174,14 @@ const validateSigning = (options: MuxVideoOptions): void => {
 		}
 		if (!options.signingKey.privateKey) {
 			fail('`signingKey.privateKey` is required (MUX_SIGNING_KEY_PRIVATE)')
+		}
+		// Parse now, so a truncated or wrong secret fails at startup rather than on the first viewer.
+		try {
+			parseMuxSigningKey(options.signingKey.privateKey)
+		} catch (error) {
+			fail(
+				`\`signingKey.privateKey\` (MUX_SIGNING_KEY_PRIVATE) can't be used: ${errorMessage(error)}`,
+			)
 		}
 	}
 }
