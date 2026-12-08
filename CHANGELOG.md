@@ -4,11 +4,12 @@
 
 ### Documentation
 
-- The README leads with what the plugin does well and has examples for several providers, signed playback, captions and audio tracks, viewing stats and testing with the fakes. Contributors get a `lat.md/` knowledge graph of the architecture, with `AGENTS.md` instructions for coding agents, and `TESTING.md` now describes the Mux and Bunny suites and how to opt in to each provider's live webhook test.
+- The README leads with what the plugin does well and has examples for several providers, signed playback, captions and audio tracks, viewing stats and testing with the fakes. Contributors get a `lat.md/` knowledge graph of the architecture, with `AGENTS.md` instructions for coding agents, and `TESTING.md` now describes the Mux and Bunny suites and how to opt in to each provider's live webhook test. The webhooks guide explains why duplicate detection is per server instance and safe across restarts and several instances.
 
 ### Development
 
 - `npm run lint:lat` (part of `npm run check` and the CI `quality` job) validates the `lat.md/` knowledge graph, and key tests carry `// @lat:` comments tied to the specs in `lat.md/tests.md`, so a missing or renamed one fails the check.
+- `npm run lint` rejects imports of provider modules from the provider-neutral core (`src/core`, `src/service`, `src/collection`, `src/endpoints`).
 
 ## 0.7.0 (2026-12-07)
 

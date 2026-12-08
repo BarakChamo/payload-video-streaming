@@ -2,7 +2,7 @@
 
 A provider-neutral core (plugin wiring, service, collection, endpoints) talks to providers only through the `VideoProvider` contract and its declared capabilities.
 
-The core (`src/core`, `src/service*`, `src/collection*`, `src/endpoints`) never imports a provider; provider code lives in `src/providers/<id>`. This rule comes from [[CONTRIBUTING.md]]. It holds today: no core file imports from `src/providers`. No lint rule enforces it; the oxlint import restrictions only block runtime imports of provider SDKs.
+The core (`src/core`, `src/service*`, `src/collection*`, `src/endpoints`) never imports a provider; provider code lives in `src/providers/<id>`. This rule comes from [[CONTRIBUTING.md]] and is enforced by an oxlint `no-restricted-imports` override in [[.oxlintrc.json]], which rejects any import of a provider module from those folders.
 
 ## Plugin Wiring
 

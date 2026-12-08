@@ -113,3 +113,5 @@ Remove the development webhook when you're done.
 | Nothing arrives | The URL isn't registered, or isn't reachable from the internet. Run `--check` |
 
 Every provider retries failed deliveries. Repeated deliveries are dropped by event id, and the plugin re-reads the video from the provider, so late or out-of-order deliveries can't move a video back to an earlier state.
+
+The event ids are kept in the server's memory (the last 1,000 per provider), so each server instance and each restart starts with none. That's by design: a repeat that gets past them, on another instance or after a deploy, re-reads the same state from the provider and changes nothing. An event id is remembered only once its event has been applied, so a retry after a failed attempt is never dropped.

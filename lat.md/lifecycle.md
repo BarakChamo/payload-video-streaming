@@ -41,7 +41,7 @@ Webhooks are verified by the provider, deduplicated by delivery id, then applied
 
 - The route is `POST /api/<videos>/webhook/<provider id>`, authenticated by signature, not session.
 - A provider that supports webhooks but has no secret configured answers 404 with setup hints.
-- Delivery ids are remembered per provider, the last 1000, **in process memory** ([[src/service/serviceBase.ts#ServiceBase]]). An id is remembered only after its event applied, so a provider retry after a failure isn't skipped. *Inferred:* dedupe is per server instance, so multi-instance deployments rely on idempotent re-reads rather than dedupe.
+- Delivery ids are remembered per provider, the last 1000, **in process memory** ([[src/service/serviceBase.ts#ServiceBase]]). An id is remembered only after its event applied, so a provider retry after a failure isn't skipped. Dedupe is per server instance and resets on restart by design: a repeat that gets past it re-reads the same provider state, so applying it changes nothing ([[docs/webhooks.md]]).
 - Health (last delivery, last rejection) lives in Payload's KV store and feeds `GET /webhooks/status` and the admin panel ([[src/service/webhooks.ts#webhookStatus]]).
 - If an event lacks asset state, the core re-reads the asset; a webhook for an asset that no longer exists marks a non-error document `notFound`.
 
