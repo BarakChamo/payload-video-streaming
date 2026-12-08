@@ -10,3 +10,4 @@ Statements are verified against code, docs or tests unless marked *Inferred:*, w
 - [[access]] — plugin access functions, member uploads, status endpoint access
 - [[operations]] — viewing stats, CLI, jobs, environment configuration, migration from payload-cf-stream
 - [[testing]] — provider fakes, test suites, key test intent, adding a provider
+- [[tests]] — key test specs; each is tied to its test by a `// @lat:` comment, enforced by `lat check`

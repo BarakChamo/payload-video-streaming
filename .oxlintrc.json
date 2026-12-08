@@ -289,6 +289,53 @@
 			"rules": { "node/no-top-level-await": "off" }
 		},
 		{
+			// The core stays provider-neutral (CONTRIBUTING.md): it reaches providers only through the
+			// VideoProvider interface. Overrides replace the rule's options, so the SDK paths are repeated.
+			"files": [
+				"src/core/**",
+				"src/service.ts",
+				"src/service/**",
+				"src/collection.ts",
+				"src/collection/**",
+				"src/endpoints/**"
+			],
+			"rules": {
+				"eslint/no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "cloudflare",
+								"allowTypeImports": true,
+								"message": "cloudflare is a dev-only dependency: use `import type`."
+							},
+							{
+								"name": "@mux/ts",
+								"allowTypeImports": true,
+								"message": "@mux/ts is a dev-only dependency: use `import type`."
+							}
+						],
+						"patterns": [
+							{
+								"group": ["cloudflare/*", "@mux/ts/*"],
+								"allowTypeImports": true,
+								"message": "Provider SDKs are dev-only dependencies: use `import type`."
+							},
+							{
+								"group": [
+									"**/providers/**",
+									"payload-video-streaming/cloudflare",
+									"payload-video-streaming/mux",
+									"payload-video-streaming/bunny"
+								],
+								"message": "The core is provider-neutral: use the VideoProvider interface and its capabilities, not a provider module."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			// The provider contract is implemented by third-party providers: method signatures keep
 			// parameter bivariance, so an implementation with narrower parameter types still type-checks.
 			"files": ["src/core/provider*.ts", "src/core/stats.ts"],

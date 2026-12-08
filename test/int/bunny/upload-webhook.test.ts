@@ -196,6 +196,7 @@ describe('Bunny webhooks', () => {
 		await expect(statusOf(id)).resolves.toBe('ready')
 	})
 
+	// @lat: [[tests#Webhooks#Bunny duplicate deliveries are dropped]]
 	it('drops duplicate deliveries by EventId', async () => {
 		const { assetId } = await pending()
 		const { body, headers } = ctx.fake.buildWebhook(assetId, SECRET, { EventId: 'evt-dup-1' })

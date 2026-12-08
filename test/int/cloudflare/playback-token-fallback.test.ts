@@ -29,6 +29,7 @@ describe('Cloudflare playback without a signing key (/token API fallback)', () =
 		await cleanup(ctx)
 	})
 
+	// @lat: [[tests#Playback And Access#Plain reads never call the token API]]
 	it('mints tokens via the API on the playback endpoint, but never on plain reads', async () => {
 		const { doc } = await createVideoDoc(ctx, { signedPlayback: true })
 		const before = ctx.fake.requests.filter((r) => r.path.endsWith('/token')).length

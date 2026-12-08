@@ -75,6 +75,7 @@ describe('several providers', () => {
 		})
 	})
 
+	// @lat: [[tests#Status Sync#Two-step uploads resolve to their asset]]
 	it('resolves a pending upload to its asset when syncing (two-step providers)', async () => {
 		const onStub = await uploadTo('stub')
 		const uploadId = uploadIdOf(onStub)
@@ -157,6 +158,7 @@ describe('several providers', () => {
 		})
 	})
 
+	// @lat: [[tests#Uploads And Replacement#Replacement stays on the same provider]]
 	it('keeps a replacement on the same provider', async () => {
 		const onStub = await uploadTo('stub')
 		const res = await ctx.api('POST', `/${SLUG}/upload`, {
@@ -196,6 +198,7 @@ describe('several providers', () => {
 		await expect(statusOf(post('unknown'))).resolves.toBe(404)
 	})
 
+	// @lat: [[tests#Webhooks#Retried delivery is applied after a failed attempt]]
 	it('applies a retried delivery when the first attempt failed', async () => {
 		const onStub = await uploadTo('stub')
 		const uploadId = uploadIdOf(onStub)

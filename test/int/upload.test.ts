@@ -136,6 +136,7 @@ describe('POST /upload (direct creator uploads)', () => {
 		expect(doc.lastSyncedAt).toMatch(/./u)
 	})
 
+	// @lat: [[tests#Uploads And Replacement#Replacement keeps the original until ready]]
 	it('replaces a ready video, keeping the old one until the replacement is ready', async () => {
 		const first = await uploadJson({ size: 10, title: 'Keep my title' })
 		const settled = await settle(first.body)
@@ -162,6 +163,7 @@ describe('POST /upload (direct creator uploads)', () => {
 		expect(ctx.fake.hasAsset(firstAssetId)).toBe(false)
 	})
 
+	// @lat: [[tests#Uploads And Replacement#Unfinished replacement is discarded when replaced again]]
 	it('discards a never-finished upload immediately when replaced again', async () => {
 		const first = await uploadJson({ size: 10 })
 		const second = await uploadJson({ id: first.body.id, size: 20 })

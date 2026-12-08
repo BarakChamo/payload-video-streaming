@@ -124,6 +124,7 @@ const lexicalWithVideo = (id: number | string) => ({
 })
 
 describe('logged-out visitors and embedded videos', () => {
+	// @lat: [[tests#Playback And Access#Embedded public videos play for page readers]]
 	it('watch a public video embedded in a readable document (Local API and REST)', async () => {
 		const { doc } = await createVideoDoc(ctx)
 		const post = await ctx.payload.create({
@@ -139,6 +140,7 @@ describe('logged-out visitors and embedded videos', () => {
 		expect(urlsOf(rest)).toMatchObject({ hls: anyString })
 	})
 
+	// @lat: [[tests#Playback And Access#Embedded-only readers get a trimmed document]]
 	it('get only the fields a player needs on embedded videos; readers with access get everything', async () => {
 		const { doc } = await createVideoDoc(ctx)
 		await ctx.payload.update({
@@ -212,6 +214,7 @@ describe('logged-out visitors and embedded videos', () => {
 		).rejects.toThrow('You are not allowed to perform this action.')
 	})
 
+	// @lat: [[tests#Playback And Access#Signed videos are not exposed through embedding]]
 	it('do not get restricted videos: signed playback', async () => {
 		const { doc } = await createVideoDoc(ctx, { signedPlayback: true })
 		const post = await ctx.payload.create({

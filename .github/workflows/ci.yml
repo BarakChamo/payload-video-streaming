@@ -29,6 +29,8 @@ jobs:
         run: npm run lint
       - name: Markdown
         run: npm run lint:md
+      - name: Knowledge graph (lat.md links, code refs, test specs)
+        run: npm run lint:lat
       - name: Unused files, exports and dependencies
         run: npm run knip
       - name: Duplicated code
