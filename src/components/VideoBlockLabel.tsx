@@ -4,6 +4,7 @@ import { useConfig, useRowLabel } from '@payloadcms/ui'
 import React, { useEffect, useState } from 'react'
 
 import { videoDocId } from '../frontend/source.js'
+import { adminUrls, nextBasePath } from './adminUrls.js'
 import { isRecord, stringOrUndefined } from './guards.js'
 import { sizedThumbnail, StatusPill } from './ui.js'
 import { useT } from './useT.js'
@@ -63,10 +64,14 @@ interface ConfigRoutes {
 	config: { routes?: { api?: string }; serverURL?: string }
 }
 
-/** @description The REST API base from the client config. */
+/** @description The REST API base from the client config and the Next.js `basePath`. */
 const useApiBase = (): string => {
 	const { config }: ConfigRoutes = useConfig()
-	return `${config.serverURL ?? ''}${config.routes?.api ?? '/api'}`
+	return adminUrls({
+		apiRoute: config.routes?.api,
+		basePath: nextBasePath(),
+		serverURL: config.serverURL,
+	}).api
 }
 
 /**

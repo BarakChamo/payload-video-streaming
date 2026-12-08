@@ -139,3 +139,11 @@ A document whose provider was removed from the config answers 501 instead of cra
 ### Bad signing keys fail at build without leaking the key
 
 Truncated or garbled keys fail when the provider is built; the error names the variable and never includes the key.
+
+## Admin
+
+The admin components reach the plugin's REST API wherever the app is mounted ([[architecture#Admin UI]]).
+
+### Admin URLs include the Next.js basePath
+
+API and admin bases put the Next.js `basePath` between the `serverURL` origin and the route, and a root admin route never yields a `//` link (issue #14).
