@@ -1,0 +1,31 @@
+# Turns on squash auto-merge for the maintainer's own pull requests, so they merge as soon as every
+# required check on main passes. Outside contributors' PRs and the Release PRs (opened by
+# github-actions) are left for a person to merge.
+#
+# Merges done with the default GITHUB_TOKEN don't start other workflows, so CI doesn't run again on
+# main after them. Add an AUTO_MERGE_TOKEN secret (a fine-grained token with Contents and Pull
+# requests: Read and write on this repository) to have the merge run as you and start those
+# workflows.
+name: Auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable:
+    if: >-
+      github.event.pull_request.user.login == 'BarakChamo' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable squash auto-merge
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN || github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
