@@ -74,6 +74,8 @@ Formatting-only commits are listed in `.git-blame-ignore-revs`; run `git config 
 
 CI runs all of these on Payload 3 and Payload 4 across SQLite, MongoDB and Postgres for every provider, and every check must pass before a pull request can merge. [TESTING.md](./TESTING.md) explains what each suite covers.
 
+The maintainer's own pull requests merge automatically (squash) once every required check passes (`.github/workflows/auto-merge.yml`). Pull requests from contributors and the Release pull requests are merged by hand after review.
+
 The live provider suite (`npm run test:live`) uploads real videos and needs credentials in `.env` (see `.env.example`). It cleans up after itself. Contributors don't need to run it. Maintainers run it before releases.
 
 ## Guidelines
