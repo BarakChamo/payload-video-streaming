@@ -44,6 +44,7 @@ describe('validateProvider', () => {
 		}).toThrow(new RegExp(`declares the ${name}.*does not implement`, 'u'))
 	})
 
+	// @lat: [[tests#Providers#Undeclared or mismatched capabilities are rejected]]
 	it('rejects implemented but undeclared features and mismatched caption actions', () => {
 		expect(() => {
 			validateProvider(withCaps({}, { importFromUrl: async () => typed<never>({}) }))

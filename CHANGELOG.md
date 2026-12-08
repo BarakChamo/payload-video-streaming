@@ -6,6 +6,10 @@
 
 - The README leads with what the plugin does well and has examples for several providers, signed playback, captions and audio tracks, viewing stats and testing with the fakes. Contributors get a `lat.md/` knowledge graph of the architecture, with `AGENTS.md` instructions for coding agents, and `TESTING.md` now describes the Mux and Bunny suites and how to opt in to each provider's live webhook test.
 
+### Development
+
+- `npm run lint:lat` (part of `npm run check` and the CI `quality` job) validates the `lat.md/` knowledge graph, and key tests carry `// @lat:` comments tied to the specs in `lat.md/tests.md`, so a missing or renamed one fails the check.
+
 ## 0.7.0 (2026-12-07)
 
 Signing keys without the manual work: a `keys` command to create, verify and rotate them, a bad key caught at startup, and the admin showing how each provider signs playback.

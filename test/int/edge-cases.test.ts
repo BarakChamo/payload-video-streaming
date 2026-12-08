@@ -86,6 +86,7 @@ describe('deleting documents', () => {
 		expect(ctx.fake.hasAsset(upload.assetId)).toBe(true)
 	})
 
+	// @lat: [[tests#Deletion And Orphans#Document is deleted even when the provider fails]]
 	it('still deletes the document when the provider fails (and logs it)', async () => {
 		const upload = await readyUpload()
 		const spy = vi
@@ -109,6 +110,7 @@ describe('deleting documents', () => {
 })
 
 describe('rollback and validation', () => {
+	// @lat: [[tests#Uploads And Replacement#Failed document write deletes the new asset]]
 	it('deletes the new asset when the document cannot be written', async () => {
 		const before = new Set(ctx.fake.assetIds())
 		const spy = vi.spyOn(ctx.payload, 'create').mockRejectedValueOnce(new Error('db down'))
@@ -208,6 +210,7 @@ describe('endpoint guards', () => {
 		}
 	})
 
+	// @lat: [[tests#Providers#Documents of an unconfigured provider answer 501]]
 	it('answers 501 for documents whose provider is no longer configured', async () => {
 		const doc = await ctx.payload.create({
 			collection: SLUG,

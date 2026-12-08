@@ -42,6 +42,7 @@ const clearPending = async () => {
 }
 
 describe('syncPending (no webhooks needed)', () => {
+	// @lat: [[tests#Status Sync#Sync settles pending videos and marks vanished ones]]
 	it('moves processing documents to ready and marks vanished videos as error', async () => {
 		await clearPending()
 		const api = getVideo(ctx.payload)
@@ -82,6 +83,7 @@ describe('syncPending (no webhooks needed)', () => {
 		await expect(api.syncPending()).resolves.toStrictEqual({ checked: 0, failed: 0, missing: 0 })
 	})
 
+	// @lat: [[tests#Status Sync#Sync respects its limit and survives API failures]]
 	it('respects the limit and counts API failures without aborting', async () => {
 		await clearPending()
 		const api = getVideo(ctx.payload)

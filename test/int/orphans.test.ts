@@ -36,6 +36,7 @@ const perUserCreator = (req: PayloadRequest) => (req.user ? 'per-user' : 'site-a
 const userIdCreator = (req: PayloadRequest) => String(defined(req.user, 'user').id)
 
 describe.skipIf(!CAPABILITIES.adoptExisting)('cleanupOrphans', () => {
+	// @lat: [[tests#Deletion And Orphans#Orphan cleanup dry-runs then deletes only unreferenced videos]]
 	it('reports unreferenced videos in a dry run, then deletes only those', async () => {
 		const api = getVideo(ctx.payload)
 		const orphan = ctx.fake.addAsset({ createdAt: OLD, title: 'Forgotten' })
@@ -133,6 +134,7 @@ describe.skipIf(!CAPABILITIES.adoptExisting)('cleanupOrphans', () => {
 		expect(ctx.fake.hasAsset(assetId)).toBe(true)
 	})
 
+	// @lat: [[tests#Deletion And Orphans#Failed deletes are retried whatever their age or creator]]
 	it('records a failed delete and retries it on the next run, whatever its age or creator', async () => {
 		const api = getVideo(ctx.payload)
 		const { assetId, doc } = await createVideoDoc(ctx)

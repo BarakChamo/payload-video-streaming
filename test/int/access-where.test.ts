@@ -74,6 +74,7 @@ const statusOf = async (method: string, path: string, as?: Role): Promise<number
 }
 
 describe('where-constraint (owner) access', () => {
+	// @lat: [[tests#Playback And Access#Other users' videos answer 404]]
 	it('owners and admins can use every endpoint; others get 404 (no existence leak)', async () => {
 		const own = await upload('editor')
 		ctx.fake.setStatus(assetOf(ctx, own), 'ready')
@@ -131,6 +132,7 @@ describe('where-constraint (owner) access', () => {
 		expect(new Set(docs.map((d) => d.creator)).size).toBe(1)
 	})
 
+	// @lat: [[tests#Playback And Access#Sync-pending only touches updatable documents]]
 	it('POST /sync-pending only touches documents the caller may update', async () => {
 		const editors = await upload('editor')
 		const viewers = await upload('viewer')

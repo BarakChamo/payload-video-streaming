@@ -33,6 +33,7 @@ const startPayload = async (options: VideoPluginOptions) => {
 }
 
 describe('signing keys are checked when the provider is built', () => {
+	// @lat: [[tests#Providers#Bad signing keys fail at build without leaking the key]]
 	it('rejects a truncated or garbled Cloudflare key, naming the variable but not the secret', () => {
 		const secret = truncated()
 		const message = thrownMessage(() =>

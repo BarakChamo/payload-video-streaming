@@ -27,15 +27,7 @@ CI runs the matrix of provider × database × Payload 3/4 ([[.github/workflows/c
 
 ### Important Test Intent
 
-The behaviours below are protected by tests because breaking them loses data, leaks access or burns rate limits.
-
-- Settings pushed before the DB write; provider rejection aborts the update, and provider-originated writes aren't pushed back ([[test/int/webhook-hooks.test.ts]]).
-- Replacement keeps the original until ready; failed document writes roll back the new asset ([[test/int/upload.test.ts]], [[test/int/edge-cases.test.ts]]).
-- Webhook signatures and routing ([[test/int/webhook-hooks.test.ts]]), health recording ([[test/int/webhook-setup.test.ts]]), and provider-specific staleness and duplicates ([[test/int/mux/webhook.test.ts]], [[test/int/bunny/upload-webhook.test.ts]]).
-- Two-step uploads, provider-assigned playback ids and signed caption-source URLs ([[test/int/core-provider-contract.test.ts]]).
-- Orphan cleanup never deletes referenced or recent assets and retries failed deletes ([[test/int/orphans.test.ts]]).
-- The Cloudflare `/token` fallback is never called on plain reads ([[test/int/cloudflare/playback-token-fallback.test.ts]]).
-- Capability declarations match implementations, and several providers coexist ([[test/unit/registry.test.ts]], [[test/int/provider-registry.test.ts]] with [[test/helpers/stubProvider.ts]]).
+The tests that protect against data loss, access leaks and rate-limit burn are specified in [[tests]]. Each spec is tied to its test by a `// @lat:` comment, and `lat check` fails when one is missing.
 
 ## Adding A Provider
 

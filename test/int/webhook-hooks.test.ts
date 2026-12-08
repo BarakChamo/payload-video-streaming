@@ -100,6 +100,7 @@ describe.skipIf(!CAPABILITIES.webhooks)('webhook endpoint', () => {
 		})
 	})
 
+	// @lat: [[tests#Webhooks#Unsigned and invalid webhooks are rejected]]
 	it('rejects missing and invalid signatures', async () => {
 		const { assetId } = await createVideoDoc(ctx)
 		const { body, headers } = ctx.fake.buildWebhook(assetId, SECRET)
@@ -139,6 +140,7 @@ describe('beforeChange: pushing edits to the provider', () => {
 		expectPushed(await ctx.provider.getAsset({ assetId }))
 	})
 
+	// @lat: [[tests#Settings Push#Cleared poster time is cleared at the provider]]
 	it('clears the poster time at the provider when the field is emptied, so a sync does not bring it back', async () => {
 		const { assetId, doc } = await createVideoDoc(ctx, { duration: 5 })
 		await expect(
@@ -174,6 +176,7 @@ describe('beforeChange: pushing edits to the provider', () => {
 		)
 	})
 
+	// @lat: [[tests#Settings Push#Provider-originated writes are not pushed back]]
 	it('does not push back updates that came from the provider (sync)', async () => {
 		const { doc } = await createVideoDoc(ctx)
 		const before = ctx.fake.requests.length
@@ -181,6 +184,7 @@ describe('beforeChange: pushing edits to the provider', () => {
 		expect(ctx.fake.requests.slice(before).filter((r) => r.method !== 'GET')).toStrictEqual([])
 	})
 
+	// @lat: [[tests#Settings Push#Provider rejection aborts the update]]
 	it('fails the update when the provider rejects the change', async () => {
 		const { assetId, doc } = await createVideoDoc(ctx)
 		ctx.fake.removeAsset(assetId)
