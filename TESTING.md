@@ -152,7 +152,7 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 - Pausing and resuming a resumable upload, and cancelling an upload (uploads are held at the network level).
 - Posts that reference a video: `playback` URLs at `depth=1`, and the reference shown in the admin.
 
-**Live** (`test/live`) runs against a real Cloudflare account:
+**Live** (`test/live`) runs against real Cloudflare, Mux and Bunny accounts, each only when its credentials are in `.env`. The list below follows the Cloudflare suite; the Mux and Bunny suites cover the same flows where the provider supports them, plus the items noted:
 
 - Basic browser upload until the HLS manifest and thumbnail are served.
 - tus upload.
@@ -183,9 +183,10 @@ After the earlier live and real-Cloudflare E2E runs (before the rename), the Clo
 ## Not covered or known limitations
 
 - Port and build-directory collisions with other local dev servers caused intermittent E2E hangs while this was being built. The E2E suite now picks free ports and its own Next.js build directory, and `npm run dev` runs through portless.
-- Webhook delivery runs only when opted in (`VIDEO_LIVE_WEBHOOK_TUNNEL=true`), because an account has a single webhook URL and the test needs `cloudflared`. Quick-tunnel provisioning is rate-limited (HTTP 429), so the test retries with backoff.
+- Real webhook delivery runs only when opted in:
+  - **Cloudflare:** `VIDEO_LIVE_WEBHOOK_TUNNEL=true`, because an account has a single webhook URL and the test needs `cloudflared`. Quick-tunnel provisioning is rate-limited (HTTP 429), so the test retries with backoff. An existing public URL (`VIDEO_LIVE_WEBHOOK_PUBLIC_URL` + `VIDEO_LIVE_WEBHOOK_PORT`) works instead.
+  - **Mux and Bunny:** `VIDEO_LIVE_WEBHOOK_PUBLIC_URL` + `VIDEO_LIVE_WEBHOOK_PORT`, plus `MUX_WEBHOOK_SECRET` or `BUNNY_STREAM_WEBHOOK_SECRET`. Their webhook URLs can't be registered through the API, so you register them by hand in each dashboard first.
 - **AI caption quality** isn't asserted: the fixture audio is a sine tone, so the live test only checks that generation is accepted and finishes (`ready` or `error`).
 - **Live streaming (live inputs)** is out of scope for v1.
-- **Mux and Bunny Stream** are planned; their fakes, suites and CI axes don't exist yet.
 - **Third-party players** other than hls.js (Video.js, Vidstack, Shaka, dash.js) are documented snippets in `examples/players/README.md`, not tested code. They only consume the same `source.hls` / `source.dash` URLs that the hls.js test exercises.
 - The Payload 3 suite runs in a copied workspace (`scripts/test-payload3.sh`) with Payload 3.94.2 installed, rather than through aliasing.

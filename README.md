@@ -22,13 +22,15 @@
 
 ## Why payload-video-streaming
 
-- **One `videos` collection, any provider.** Cloudflare Stream, Mux and Bunny Stream behind the same fields, admin and API. Configure one or several.
-- **Uploads skip your server.** Files go from the browser straight to the provider, large ones resume after interruptions, and editors can upload many at once.
-- **A real admin for video.** Upload, processing status, preview, replace, import from URL, a poster picker (any frame, an animated clip or an image), captions (uploaded or AI), extra audio tracks (dubs and other languages) and downloads. It's built from Payload's own components and design tokens, so it fits the admin in light and dark themes on Payload 3 and 4. Editors can also upload straight from any video field.
-- **Play it anywhere.** React components for video fields, blocks and rich text, with the provider's player or yours (hls.js, Video.js, Vidstack, Mux Player…).
-- **Public or private.** Visitors watch the videos your pages embed. Signed playback and access hooks decide who sees private ones.
-- **Member uploads.** Let your site's users upload, with ownership, review before publishing, limits and a drop-in form.
-- **Light.** Providers are called over REST with `fetch`: no SDKs at runtime. A built-in fake provider lets you build and test without an account.
+- **One `videos` collection, any provider.** Cloudflare Stream, Mux and Bunny Stream behind the same fields, admin, API and playback shape. Configure one, several at once, or the same provider twice (public and signed). Your frontend code doesn't change when the provider does.
+- **Uploads skip your server.** Files go from the browser straight to the provider, large ones resume after interruptions, and editors can upload many at once. Your server never streams the bytes, so serverless limits on request size don't apply.
+- **A real admin for video.** Upload, processing status, preview, replace, import from URL, a poster picker (any frame, an animated clip or an image), captions (uploaded or AI), extra audio tracks (dubs and other languages), downloads, viewing stats and watermarks. It's built from Payload's own components and design tokens, so it fits the admin in light and dark themes on Payload 3 and 4. It's translatable, and editors can upload straight from any video field.
+- **Play it anywhere.** React components for video fields, blocks and rich text, with the provider's player or yours (hls.js, Video.js, Vidstack, Mux Player…). Seek previews are published as a standard WebVTT thumbnails track for every provider.
+- **Private videos done properly.** Visitors watch the videos your pages embed. Signed playback and access hooks decide who sees private ones, and tokens are signed locally with the provider's key: no API call per view. A `keys` command creates and verifies the key, and a bad key fails when Payload starts, not when a visitor presses play.
+- **Member uploads.** Let your site's users upload, with ownership, review before publishing, limits, your own checks and a drop-in form.
+- **Operations included.** Webhook setup and health checks, a sync job for missed events, orphan cleanup, and lifecycle hooks (`onReady`, `onError`) that fire however a status change arrives.
+- **Testable without an account.** Built-in fakes emulate each provider's REST API, uploads and webhooks, for local development (`npm run dev`) and for your own test suites.
+- **Light.** Providers are called over REST with `fetch`: no SDKs at runtime.
 
 > **Coming from `payload-cf-stream`?** This is its successor. See [Migrating from payload-cf-stream](./docs/migrating-from-payload-cf-stream.md).
 
@@ -112,6 +114,21 @@ bunnyStream({
 ```
 
 Each guide covers signing keys, webhooks, limits and what was verified against a real account.
+
+**Several providers, or one provider twice.** New uploads go to `defaultProvider`, and the admin uploader lets editors choose. Each video keeps playing from the provider that stores it.
+
+```ts
+const cf = { accountId: process.env.CLOUDFLARE_ACCOUNT_ID!, apiToken: process.env.CLOUDFLARE_STREAM_API_TOKEN! }
+
+videoPlugin({
+  defaultProvider: 'cloudflare',
+  providers: [
+    cloudflareStream(cf),                                                     // public videos
+    cloudflareStream({ ...cf, id: 'cloudflare-private', label: 'Members only', signedPlayback: true }),
+    muxVideo({ tokenId: process.env.MUX_TOKEN_ID!, tokenSecret: process.env.MUX_TOKEN_SECRET! }),
+  ],
+})
+```
 
 ### What each provider supports
 
@@ -201,9 +218,64 @@ videoJSXConverters()                                     // video blocks in rich
   - Readers who pass `access.playback` get tokens that outlast the video.
   - Mux needs a signing key. Bunny needs the library's token keys, with token authentication turned on in Bunny. Cloudflare works without a key, through its rate-limited token API.
   - `npx payload-video-streaming keys create` creates a Cloudflare or Mux signing key, and `keys verify` checks the provider accepts it. A bad key fails when Payload starts, and the videos list shows how each provider signs.
-  - To have both public and signed videos, configure the provider twice with different `id`s, one of them signed.
+  - To have both public and signed videos, configure the provider twice with different `id`s, one of them signed ([example](#providers)).
 
-→ [Who can watch](./docs/rendering.md#who-can-watch) and [signed videos](./docs/rendering.md#signed-private-videos)
+```bash
+npx payload-video-streaming keys create --provider cloudflare   # prints CLOUDFLARE_STREAM_SIGNING_KEY_ID and _PEM for your .env
+npx payload-video-streaming keys verify --provider cloudflare   # plays a signed video with the configured key
+```
+
+```ts
+videoPlugin({
+  providers: [
+    cloudflareStream({
+      accountId: process.env.CLOUDFLARE_ACCOUNT_ID!,
+      apiToken: process.env.CLOUDFLARE_STREAM_API_TOKEN!,
+      signedPlayback: true,
+      signingKey: { keyId: process.env.CLOUDFLARE_STREAM_SIGNING_KEY_ID!, pem: process.env.CLOUDFLARE_STREAM_SIGNING_KEY_PEM! },
+    }),
+  ],
+  access: { playback: ({ req }) => req.user?.plan === 'pro' },   // who gets a token
+  playback: { expiresIn: 2 * 60 * 60 },                          // token lifetime in seconds
+})
+```
+
+→ [Who can watch](./docs/rendering.md#who-can-watch), [signed videos](./docs/rendering.md#signed-private-videos), rotating keys ([Cloudflare](./docs/providers/cloudflare.md#rotating-the-signing-key), [Mux](./docs/providers/mux.md#rotating-the-signing-key)) and a full [private videos config](./examples/private-videos/payload.config.ts)
+
+### Captions, audio tracks and downloads
+
+Editors manage all three in the video's admin panel, and each one is also in the server API and over REST:
+
+- **Captions:** upload WebVTT files or have the provider generate them with AI. They're part of the HLS stream, so players show them without extra setup.
+- **Audio tracks:** add dubs and other languages from a URL or from a file in an upload collection (Cloudflare and Mux).
+- **Downloads:** MP4 and audio files of a video, for your site or your editors.
+
+```ts
+videoPlugin({ providers, audioTracks: { sourceCollection: 'media' } })   // "Upload audio file" in the panel
+
+const videos = getVideo(payload)
+await videos.generateCaption(doc, 'en', req)
+await videos.uploadCaption(doc, 'es', vttText, req)
+await videos.addAudioTrack(doc, { label: 'Español', language: 'es', url: 'https://example.com/es.m4a' }, req)
+await videos.createDownload(doc, 'default', req)                         // 'default' (MP4) or 'audio'
+```
+
+→ [Audio tracks](./docs/audio-tracks.md) and the [API reference](./docs/api.md#rest-endpoints)
+
+### Viewing stats
+
+Views, watch time, unique viewers, countries and audience retention come back from each provider in the same shape, cached so the provider's rate limits aren't hit. Providers measure different things (Cloudflare reports delivered minutes, not views), so each result says what its numbers mean and leaves out what the provider doesn't report. Editors see them in a **Viewing stats** panel on each video.
+
+```ts
+const stats = await getVideo(payload).stats(videoId, { range: '30d' })
+stats.totals      // { views?, watchTimeSeconds?, … }: only what the provider reports
+stats.series      // per day
+stats.definitions // what each number means for this provider
+
+await getVideo(payload).libraryStats({ provider: 'mux', range: '7d' })
+```
+
+Also at `GET /api/videos/:id/stats`, and with `createPluginApi().stats()` in the browser. → [Viewing stats](./docs/stats.md)
 
 ### Member uploads
 
@@ -281,6 +353,24 @@ npx payload-video-streaming orphans --delete
 
 Videos from the last 7 days are skipped, and `orphans.creator` keeps other apps' videos in a shared account out. Also as `getVideo(payload).cleanupOrphans()` and an opt-in jobs task. → [Orphan cleanup](./docs/orphans.md)
 
+### Testing your app
+
+`payload-video-streaming/testing` starts an in-memory fake of Cloudflare Stream, Mux or Bunny Stream on a local port. The real provider code runs against it, so uploads, processing, signing and webhooks behave as they would in production, with no account or network.
+
+```ts
+import { cloudflareStream } from 'payload-video-streaming/cloudflare'
+import { startFakeCloudflareStream } from 'payload-video-streaming/testing'
+
+const fake = await startFakeCloudflareStream({ processingDelayMs: 50 })
+
+const config = await buildConfig({
+  // …your collections
+  plugins: [videoPlugin({ providers: [cloudflareStream(fake.providerOptions)] })],
+})
+```
+
+`npx payload-video-streaming-fake` runs one as a standalone server. A complete test you can copy is in [examples/testing-with-the-fake](./examples/testing-with-the-fake/videos.test.ts).
+
 ## Documentation
 
 | Guide | What's in it |
@@ -309,7 +399,7 @@ Videos from the last 7 days are skipped, and `orphans.creator` keeps other apps'
 | `payload-video-streaming/react` | `Video`, `VideoBlock`, `videoJSXConverters`, `VideoUploader`, upload and source hooks |
 | `payload-video-streaming/client` | The admin components, if you build your own admin views |
 | `payload-video-streaming/testing` | Fake providers for your own tests |
-| `npx payload-video-streaming` | `webhooks`, `fake` and `migrate-cf-stream` commands |
+| `npx payload-video-streaming` | `keys`, `webhooks`, `orphans`, `fake` and `migrate-cf-stream` commands |
 
 ## Good to know
 
