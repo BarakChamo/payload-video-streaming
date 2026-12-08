@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.1 (2026-12-08)
+
+The admin works when the app is mounted under a Next.js `basePath`, plus a knowledge graph of the project's design in `lat.md/`, checked in CI.
+
 ### Fixed
 
 - The admin components work when the app is mounted under a Next.js `basePath` ([#14](https://github.com/BarakChamo/payload-video-streaming/issues/14)). REST calls (uploads, imports, sync, playback, captions, downloads, the video block's label) and the link to a new video now include the `basePath`, and an admin at `routes.admin: '/'` no longer links to `//collections/…`. Like Payload's own admin, the URLs use the origin of `serverURL`; a path in `serverURL` is no longer added to them.
