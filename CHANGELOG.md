@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- The admin components work when the app is mounted under a Next.js `basePath` ([#14](https://github.com/BarakChamo/payload-video-streaming/issues/14)). REST calls (uploads, imports, sync, playback, captions, downloads, the video block's label) and the link to a new video now include the `basePath`, and an admin at `routes.admin: '/'` no longer links to `//collections/…`. Like Payload's own admin, the URLs use the origin of `serverURL`; a path in `serverURL` is no longer added to them.
+
 ### Documentation
 
 - The README leads with what the plugin does well and has examples for several providers, signed playback, captions and audio tracks, viewing stats and testing with the fakes. Contributors get a `lat.md/` knowledge graph of the architecture, with `AGENTS.md` instructions for coding agents, and `TESTING.md` now describes the Mux and Bunny suites and how to opt in to each provider's live webhook test. The webhooks guide explains why duplicate detection is per server instance and safe across restarts and several instances.

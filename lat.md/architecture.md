@@ -55,7 +55,7 @@ Some endpoints use `disableAuth` and authenticate by signature instead ([[src/en
 
 Admin React components in [[src/components]] are built from Payload's own components and design tokens and shown only for what the video's provider supports.
 
-They call the plugin's REST API through [[src/components/api.ts]]. Capability info reaches the client via [[src/core/provider.ts#clientProviderInfo]]. UI strings are translatable ([[src/translations/index.ts]]); user translations merge over the plugin's ([[src/plugin.ts#withTranslations]]).
+They call the plugin's REST API through [[src/components/api.ts]], at a base built by [[src/components/adminUrls.ts#adminUrls]]: the origin of `serverURL`, the Next.js `basePath` (from `NEXT_BASE_PATH`, which Payload's `withPayload` inlines on 3 and 4), then the route, as Payload's own `formatAdminURL` does. Capability info reaches the client via [[src/core/provider.ts#clientProviderInfo]]. UI strings are translatable ([[src/translations/index.ts]]); user translations merge over the plugin's ([[src/plugin.ts#withTranslations]]).
 
 ## Frontend Rendering
 
